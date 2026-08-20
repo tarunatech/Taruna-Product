@@ -1,16 +1,24 @@
 import { CorsOptions } from 'cors';
-import { env } from './env';
+import { config } from './index';
 
 export const corsOptions: CorsOptions = {
   origin: (origin, callback) => {
-    // Allow requests with no origin (e.g. mobile apps, curl) or allowed origin
-    if (!origin || env.CORS_ORIGIN.split(',').includes(origin) || env.NODE_ENV === 'development') {
+    // In development or when no origin header (e.g. mobile app, curl, server-to-server), allow request
+    if (!origin || config.app.isDevelopment || config.app.isTest) {
+      return callback(null, true);
+    }
+
+    const allowed = Array.isArray(config.cors.origin)
+      ? config.cors.origin.includes(origin)
+      : config.cors.origin === origin;
+
+    if (allowed) {
       callback(null, true);
     } else {
-      callback(new Error('Not allowed by CORS'));
+      callback(new Error(`Origin '${origin}' not allowed by CORS`));
     }
   },
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: config.cors.credentials,
+  methods: config.cors.methods,
+  allowedHeaders: config.cors.allowedHeaders,
 };
