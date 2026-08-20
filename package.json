@@ -1,0 +1,25 @@
+{
+  "name": "taruna-erp-boilerplate",
+  "version": "1.0.0",
+  "description": "Enterprise-ready full-stack boilerplate with independent React+Vite Client and Express+Drizzle Server",
+  "private": true,
+  "scripts": {
+    "dev:client": "npm --prefix client run dev",
+    "dev:server": "npm --prefix server run dev",
+    "build:client": "npm --prefix client run build",
+    "build:server": "npm --prefix server run build",
+    "install:all": "npm --prefix client install && npm --prefix server install"
+  },
+  "keywords": [
+    "enterprise",
+    "boilerplate",
+    "react",
+    "vite",
+    "typescript",
+    "express",
+    "drizzle-orm",
+    "modular-architecture"
+  ],
+  "author": "Taruna ERP Team",
+  "license": "MIT"
+}
