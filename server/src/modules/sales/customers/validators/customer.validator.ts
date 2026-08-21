@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+export const customerIdParamSchema = z.object({
+  id: z.string().uuid('Invalid customer ID'),
+});
+
 export const createCustomerSchema = z.object({
   customerCode: z.string().min(2, 'Customer code must be at least 2 characters').max(50),
   name: z.string().min(2, 'Name must be at least 2 characters').max(150),
@@ -12,7 +16,6 @@ export const createCustomerSchema = z.object({
   postalCode: z.string().max(20).optional(),
   taxNumber: z.string().max(50).optional(),
   status: z.enum(['ACTIVE', 'INACTIVE', 'BLOCKED']).default('ACTIVE'),
-  organizationId: z.string().uuid('Invalid organization ID').optional(),
 });
 
 export const updateCustomerSchema = createCustomerSchema.partial();
@@ -25,3 +28,4 @@ export const customerQuerySchema = z.object({
   city: z.string().optional(),
   country: z.string().optional(),
 });
+

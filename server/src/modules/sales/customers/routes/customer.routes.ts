@@ -4,31 +4,39 @@ import {
   createCustomerSchema,
   updateCustomerSchema,
   customerQuerySchema,
+  customerIdParamSchema,
 } from '../validators/customer.validator';
 import { validateRequest } from '../../../../common/middleware/validation.middleware';
-import { authenticate } from '../../../../common/middleware/auth.middleware';
+import { requireAuth } from '../../../../common/middleware/auth.middleware';
+import { requireOrganization } from '../../../../common/middleware/organizationContext.middleware';
+import { requirePermission } from '../../../../common/middleware/rbac.middleware';
 
 const router = Router();
 const controller = new CustomerController();
 
-// Public list & detail — protected by auth
+// Tenant & Authentication Middleware Pipeline
+router.use(requireAuth);
+router.use(requireOrganization);
+
+// Public list & detail — protected by auth, org context, and RBAC
 router.get(
   '/',
-  authenticate,
+  requirePermission('sales.customer.view'),
   validateRequest({ query: customerQuerySchema }),
   controller.getAll
 );
 
 router.get(
   '/:id',
-  authenticate,
+  requirePermission('sales.customer.view'),
+  validateRequest({ params: customerIdParamSchema }),
   controller.getById
 );
 
 // Create
 router.post(
   '/',
-  authenticate,
+  requirePermission('sales.customer.create'),
   validateRequest({ body: createCustomerSchema }),
   controller.create
 );
@@ -36,16 +44,18 @@ router.post(
 // Update
 router.put(
   '/:id',
-  authenticate,
-  validateRequest({ body: updateCustomerSchema }),
+  requirePermission('sales.customer.edit'),
+  validateRequest({ params: customerIdParamSchema, body: updateCustomerSchema }),
   controller.update
 );
 
 // Delete
 router.delete(
   '/:id',
-  authenticate,
+  requirePermission('sales.customer.delete'),
+  validateRequest({ params: customerIdParamSchema }),
   controller.delete
 );
 
 export { router as customerRoutes };
+

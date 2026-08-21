@@ -1,22 +1,25 @@
-﻿import { eq, sql, desc, or, ilike, and } from 'drizzle-orm';
+import { eq, sql, desc, or, ilike, and } from 'drizzle-orm';
 import { db } from '../../../../database/db';
 import { customers, CustomerEntity, NewCustomerEntity } from '../../../../database/schema/customers';
 import { CustomerQueryDto } from '../dto/customer.dto';
 
 export class CustomerRepository {
-  async findAll(query: CustomerQueryDto): Promise<{ items: CustomerEntity[]; total: number }> {
-    const page  = query.page  || 1;
+  async findAll(
+    organizationId: string,
+    query: CustomerQueryDto
+  ): Promise<{ items: CustomerEntity[]; total: number }> {
+    const page = query.page || 1;
     const limit = query.limit || 10;
     const offset = (page - 1) * limit;
 
-    const conditions: any[] = [];
+    const conditions: any[] = [eq(customers.organizationId, organizationId)];
 
     if (query.search) {
       conditions.push(
         or(
-          ilike(customers.name,         `%${query.search}%`),
-          ilike(customers.email,        `%${query.search}%`),
-          ilike(customers.customerCode, `%${query.search}%`),
+          ilike(customers.name, `%${query.search}%`),
+          ilike(customers.email, `%${query.search}%`),
+          ilike(customers.customerCode, `%${query.search}%`)
         )
       );
     }
@@ -33,7 +36,7 @@ export class CustomerRepository {
       conditions.push(ilike(customers.country, `%${query.country}%`));
     }
 
-    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const whereClause = and(...conditions);
 
     const items = await db
       .select()
@@ -54,27 +57,27 @@ export class CustomerRepository {
     };
   }
 
-  async findById(id: string): Promise<CustomerEntity | undefined> {
+  async findById(organizationId: string, id: string): Promise<CustomerEntity | undefined> {
     const [item] = await db
       .select()
       .from(customers)
-      .where(eq(customers.id, id));
+      .where(and(eq(customers.organizationId, organizationId), eq(customers.id, id)));
     return item;
   }
 
-  async findByEmail(email: string): Promise<CustomerEntity | undefined> {
+  async findByEmail(organizationId: string, email: string): Promise<CustomerEntity | undefined> {
     const [item] = await db
       .select()
       .from(customers)
-      .where(eq(customers.email, email));
+      .where(and(eq(customers.organizationId, organizationId), eq(customers.email, email)));
     return item;
   }
 
-  async findByCode(customerCode: string): Promise<CustomerEntity | undefined> {
+  async findByCode(organizationId: string, customerCode: string): Promise<CustomerEntity | undefined> {
     const [item] = await db
       .select()
       .from(customers)
-      .where(eq(customers.customerCode, customerCode));
+      .where(and(eq(customers.organizationId, organizationId), eq(customers.customerCode, customerCode)));
     return item;
   }
 
@@ -86,20 +89,25 @@ export class CustomerRepository {
     return created;
   }
 
-  async update(id: string, data: Partial<NewCustomerEntity>): Promise<CustomerEntity | undefined> {
+  async update(
+    organizationId: string,
+    id: string,
+    data: Partial<NewCustomerEntity>
+  ): Promise<CustomerEntity | undefined> {
     const [updated] = await db
       .update(customers)
       .set({ ...data, updatedAt: new Date() })
-      .where(eq(customers.id, id))
+      .where(and(eq(customers.organizationId, organizationId), eq(customers.id, id)))
       .returning();
     return updated;
   }
 
-  async delete(id: string): Promise<boolean> {
+  async delete(organizationId: string, id: string): Promise<boolean> {
     const result = await db
       .delete(customers)
-      .where(eq(customers.id, id))
+      .where(and(eq(customers.organizationId, organizationId), eq(customers.id, id)))
       .returning();
     return result.length > 0;
   }
 }
+
