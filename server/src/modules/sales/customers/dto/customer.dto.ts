@@ -13,7 +13,7 @@ export type CustomerQueryDto  = z.infer<typeof customerQuerySchema>;
 // Shape of the data returned from the API
 export interface CustomerResponseDto {
   id: string;
-  organizationId: string | null;
+  organizationId: string;
   customerCode: string;
   name: string;
   email: string;

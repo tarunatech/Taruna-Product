@@ -5,7 +5,7 @@ export class CustomerMapper {
   static toResponseDto(entity: CustomerEntity): CustomerResponseDto {
     return {
       id:             entity.id,
-      organizationId: entity.organizationId ?? null,
+      organizationId: entity.organizationId,
       customerCode:   entity.customerCode,
       name:           entity.name,
       email:          entity.email,

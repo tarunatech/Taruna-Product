@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import './permissions/sales.permissions';
 import { customerRoutes } from './customers/routes/customer.routes';
 // TODO: uncomment as each sub-module is completed
 // import { quotationRoutes }  from './quotations/routes/quotation.routes';

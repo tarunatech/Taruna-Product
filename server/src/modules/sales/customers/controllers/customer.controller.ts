@@ -1,57 +1,44 @@
-import { Request, Response, NextFunction } from 'express';
+import { Request, Response } from 'express';
 import { CustomerService } from '../services/customer.service';
 import { ApiResponse } from '../../../../common/responses/apiResponse';
+import { asyncHandler } from '../../../../common/utils/asyncHandler';
 
 export class CustomerController {
   constructor(private service: CustomerService = new CustomerService()) {}
 
   // GET /api/v1/sales/customers
-  getAll = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const result = await this.service.getAll(req.query as any);
-      return ApiResponse.success(res, result, 'Customers retrieved successfully');
-    } catch (error) {
-      next(error);
-    }
-  };
+  getAll = asyncHandler(async (req: Request, res: Response) => {
+    const { organizationId } = req.context!;
+    const result = await this.service.getAll(organizationId, req.query as any);
+    return ApiResponse.success(res, result, 'Customers retrieved successfully');
+  });
 
   // GET /api/v1/sales/customers/:id
-  getById = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const result = await this.service.getById(req.params.id);
-      return ApiResponse.success(res, result, 'Customer retrieved successfully');
-    } catch (error) {
-      next(error);
-    }
-  };
+  getById = asyncHandler(async (req: Request, res: Response) => {
+    const { organizationId } = req.context!;
+    const result = await this.service.getById(organizationId, req.params.id);
+    return ApiResponse.success(res, result, 'Customer retrieved successfully');
+  });
 
   // POST /api/v1/sales/customers
-  create = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const result = await this.service.create(req.body);
-      return ApiResponse.created(res, result, 'Customer created successfully');
-    } catch (error) {
-      next(error);
-    }
-  };
+  create = asyncHandler(async (req: Request, res: Response) => {
+    const { organizationId } = req.context!;
+    const result = await this.service.create(organizationId, req.body);
+    return ApiResponse.created(res, result, 'Customer created successfully');
+  });
 
   // PUT /api/v1/sales/customers/:id
-  update = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const result = await this.service.update(req.params.id, req.body);
-      return ApiResponse.success(res, result, 'Customer updated successfully');
-    } catch (error) {
-      next(error);
-    }
-  };
+  update = asyncHandler(async (req: Request, res: Response) => {
+    const { organizationId } = req.context!;
+    const result = await this.service.update(organizationId, req.params.id, req.body);
+    return ApiResponse.success(res, result, 'Customer updated successfully');
+  });
 
   // DELETE /api/v1/sales/customers/:id
-  delete = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      await this.service.delete(req.params.id);
-      return ApiResponse.success(res, null, 'Customer deleted successfully');
-    } catch (error) {
-      next(error);
-    }
-  };
+  delete = asyncHandler(async (req: Request, res: Response) => {
+    const { organizationId } = req.context!;
+    await this.service.delete(organizationId, req.params.id);
+    return ApiResponse.success(res, null, 'Customer deleted successfully');
+  });
 }
+
