@@ -1,23 +1,16 @@
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
-import { env } from '../config/env';
-import { AuthUserPayload } from './types/common.types';
+export * from './auth/password';
+export * from './auth/tokens';
+export * from './auth/cookie';
 
-export const hashPassword = async (password: string): Promise<string> => {
-  const salt = await bcrypt.genSalt(10);
-  return bcrypt.hash(password, salt);
+// Aliases for backwards compatibility
+import { hashPassword, verifyPassword } from './auth/password';
+import { generateAccessToken, verifyAccessToken } from './auth/tokens';
+
+export const comparePassword = verifyPassword;
+export const generateToken = (payload: { userId: string; email: string; role?: string }): string => {
+  return generateAccessToken({ id: payload.userId, email: payload.email });
 };
-
-export const comparePassword = async (password: string, hash: string): Promise<boolean> => {
-  return bcrypt.compare(password, hash);
-};
-
-export const generateToken = (payload: AuthUserPayload): string => {
-  return jwt.sign(payload, env.JWT_SECRET, {
-    expiresIn: env.JWT_EXPIRES_IN as any,
-  });
-};
-
-export const verifyToken = (token: string): AuthUserPayload => {
-  return jwt.verify(token, env.JWT_SECRET) as AuthUserPayload;
+export const verifyToken = (token: string): { userId: string; email: string; role?: string } => {
+  const payload = verifyAccessToken(token);
+  return { userId: payload.sub, email: payload.email };
 };

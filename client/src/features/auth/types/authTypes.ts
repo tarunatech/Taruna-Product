@@ -1,14 +1,18 @@
 export interface User {
   id: string;
-  name: string;
   email: string;
-  role: 'ADMIN' | 'MANAGER' | 'USER';
+  firstName?: string;
+  lastName?: string;
+  name?: string;
+  status?: string;
+  role?: string;
   createdAt?: string;
 }
 
 export interface AuthResponse {
   user: User;
-  token: string;
+  accessToken: string;
+  token?: string;
 }
 
 export interface LoginCredentials {
@@ -17,7 +21,14 @@ export interface LoginCredentials {
 }
 
 export interface RegisterCredentials {
-  name: string;
   email: string;
   password: string;
+  firstName?: string;
+  lastName?: string;
+  name?: string;
+}
+
+export interface ChangePasswordCredentials {
+  currentPassword: string;
+  newPassword: string;
 }

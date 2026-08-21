@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { loginSchema } from '../schemas/authSchema';
 import { useAuth } from '../hooks/useAuth';
 
 export const LoginForm: React.FC = () => {
+  const navigate = useNavigate();
   const { login, isLoggingIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -26,8 +28,9 @@ export const LoginForm: React.FC = () => {
 
     try {
       await login({ email, password });
+      navigate('/dashboard', { replace: true });
     } catch (err: any) {
-      setErrors({ form: err.response?.data?.message || 'Login failed. Please check credentials.' });
+      setErrors({ form: err.response?.data?.error?.message || err.response?.data?.message || 'Login failed. Please check credentials.' });
     }
   };
 

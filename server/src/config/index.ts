@@ -35,12 +35,22 @@ export interface SecurityConfig {
   urlencodedLimit: string;
 }
 
+export interface AuthConfig {
+  jwtAccessSecret: string;
+  jwtAccessExpiresIn: string;
+  jwtRefreshSecret: string;
+  jwtRefreshExpiresIn: string;
+  refreshCookieName: string;
+  refreshCookieMaxAgeMs: number;
+}
+
 export interface Config {
   app: AppConfig;
   database: DatabaseConfig;
   cors: CorsConfig;
   logging: LoggingConfig;
   security: SecurityConfig;
+  auth: AuthConfig;
 }
 
 export const config: Config = {
@@ -82,6 +92,14 @@ export const config: Config = {
   security: {
     bodyLimit: rawEnv.BODY_LIMIT,
     urlencodedLimit: rawEnv.BODY_LIMIT,
+  },
+  auth: {
+    jwtAccessSecret: rawEnv.JWT_ACCESS_SECRET || rawEnv.JWT_SECRET,
+    jwtAccessExpiresIn: rawEnv.JWT_ACCESS_EXPIRES_IN || rawEnv.JWT_EXPIRES_IN,
+    jwtRefreshSecret: rawEnv.JWT_REFRESH_SECRET || rawEnv.JWT_SECRET + '-refresh',
+    jwtRefreshExpiresIn: rawEnv.JWT_REFRESH_EXPIRES_IN || '7d',
+    refreshCookieName: rawEnv.REFRESH_COOKIE_NAME || 'refreshToken',
+    refreshCookieMaxAgeMs: 7 * 24 * 60 * 60 * 1000, // 7 days in milliseconds
   },
 };
 
