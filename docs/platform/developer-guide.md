@@ -34,80 +34,130 @@ This guide is the authoritative reference for engineers developing business modu
 
 ## 2. How does a module authenticate?
 
-Modules do NOT implement login or JWT verification. Simply attach the Platform's `authenticate` middleware to your router:
+Modules do NOT implement login, token issuance, or JWT verification. Simply attach the Platform's `requireAuth` middleware to your router:
 
 ```typescript
 import { Router } from 'express';
-import { authenticate } from '@/common/middleware/auth.middleware';
+import { requireAuth } from '@/common/middleware/auth.middleware';
 
 const router = Router();
-router.use(authenticate); // All routes below are protected
+router.use(requireAuth); // All routes below establish authenticated user (req.auth)
 ```
 
 ---
 
 ## 3. How does a module get organization context?
 
-When a request passes through the tenant middleware, `req.context` is injected with validated tenant details:
+To enforce tenant isolation, attach `requireOrganization` middleware after `requireAuth`. The middleware verifies the user's active membership in the requested organization (passed via `X-Organization-ID` header) and attaches `req.context`:
 
 ```typescript
+import { Router } from 'express';
+import { requireAuth } from '@/common/middleware/auth.middleware';
+import { requireOrganization } from '@/common/middleware/organizationContext.middleware';
+
+const router = Router();
+router.use(requireAuth);
+router.use(requireOrganization); // Verifies membership and sets req.context
+
 // Inside a Controller
 export class SalesOrderController {
   async create(req: Request, res: Response) {
-    const orgId = req.context.organizationId;
-    const userId = req.context.userId;
-    const branchId = req.context.branchId;
+    const { organizationId, userId } = req.context;
 
-    const order = await this.service.createOrder(req.body, orgId, userId);
+    const order = await this.service.createOrder(req.body, organizationId, userId);
     return ApiResponse.created(res, order);
   }
 }
 ```
-**Rule:** Always pass `orgId` down to your repository queries to guarantee data isolation.
+**Critical Tenant Isolation Rule:** Always bind `organizationId` (`req.context.organizationId`) in all repository database queries:
+```typescript
+db.select().from(salesOrders).where(eq(salesOrders.organizationId, req.context.organizationId))
+```
 
 ---
 
 ## 4. How does a module check permissions?
 
-### At Route Level:
+### At Route Level (`requirePermission`):
 ```typescript
+import { Router } from 'express';
+import { requireAuth } from '@/common/middleware/auth.middleware';
+import { requireOrganization } from '@/common/middleware/organizationContext.middleware';
 import { requirePermission } from '@/common/middleware/rbac.middleware';
 
+const router = Router();
+router.use(requireAuth);
+router.use(requireOrganization);
+
+// Protecting specific actions
+router.get('/orders', requirePermission('sales.order.view'), controller.list);
 router.post('/orders', requirePermission('sales.order.create'), controller.create);
 router.post('/orders/:id/approve', requirePermission('sales.order.approve'), controller.approve);
 ```
 
 ### In Application Logic:
 ```typescript
-if (!context.hasPermission('sales.order.approve')) {
-  throw new ForbiddenError('You do not have permission to approve orders');
+if (!context.permissions.includes('sales.order.approve') && context.roleName !== 'Owner') {
+  throw new ForbiddenError('You do not have permission to approve sales orders');
 }
+```
+
+### On the Frontend (React UX Gating):
+```tsx
+import { usePermissions } from '@/features/auth/hooks/usePermissions';
+import { RequirePermission } from '@/components/common/RequirePermission';
+
+export const SalesOrderList = () => {
+  const { hasPermission } = usePermissions();
+
+  return (
+    <div>
+      <RequirePermission permission="sales.order.create">
+        <button onClick={openCreateModal}>New Order</button>
+      </RequirePermission>
+    </div>
+  );
+};
 ```
 
 ---
 
 ## 5. How does a module register permissions?
 
-Declare permissions in your module's `manifest.json`:
+Modules declare their permissions via the `PermissionRegistry` in their startup bootstrap:
 
-```json
-{
-  "permissions": [
+```typescript
+import { PermissionRegistry } from '@/platform/rbac/permissionRegistry';
+
+// In server/src/modules/sales/permissions/sales.permissions.ts
+export const registerSalesPermissions = () => {
+  PermissionRegistry.register([
     {
-      "key": "sales.order.view",
-      "name": "View Sales Orders",
-      "description": "Allows viewing sales quotation and order details",
-      "group": "Sales Orders"
+      key: 'sales.order.view',
+      name: 'View Sales Orders',
+      description: 'Allows viewing sales orders and quotations',
+      group: 'Sales Orders',
+      module: 'sales',
     },
     {
-      "key": "sales.order.create",
-      "name": "Create Sales Order",
-      "description": "Allows drafting new sales orders",
-      "group": "Sales Orders"
-    }
-  ]
-}
+      key: 'sales.order.create',
+      name: 'Create Sales Order',
+      description: 'Allows drafting new sales orders',
+      group: 'Sales Orders',
+      module: 'sales',
+    },
+    {
+      key: 'sales.order.approve',
+      name: 'Approve Sales Order',
+      description: 'Allows authorizing high-value sales orders',
+      group: 'Sales Orders',
+      module: 'sales',
+    },
+  ]);
+};
 ```
+Permissions follow standard lowercase dot notation: `<module>.<resource>.<action>`.
+
 
 ---
 

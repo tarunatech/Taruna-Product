@@ -3,12 +3,20 @@ import { UserResponseDto } from '../dto/auth.dto';
 
 export class AuthMapper {
   static toUserResponseDto(user: UserEntity): UserResponseDto {
+    const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
     return {
       id: user.id,
-      name: user.name,
       email: user.email,
-      role: user.role as 'ADMIN' | 'MANAGER' | 'USER',
+      firstName: user.firstName,
+      lastName: user.lastName,
+      status: user.status,
+      emailVerifiedAt: user.emailVerifiedAt,
+      lastLoginAt: user.lastLoginAt,
       createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+      // Backward compatibility aliases
+      name: fullName || user.email,
+      role: 'USER',
     };
   }
 }

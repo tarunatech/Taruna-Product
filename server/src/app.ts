@@ -1,5 +1,6 @@
 import express, { Application, Request, Response } from 'express';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import { config } from './config';
 import { corsOptions } from './config/cors';
 import { requestIdMiddleware } from './common/middleware/requestId.middleware';
@@ -23,9 +24,10 @@ export const createApp = (): Application => {
   // 3. CORS Configuration
   app.use(cors(corsOptions));
 
-  // 4. Body Parsers with Configured Limits
+  // 4. Body & Cookie Parsers with Configured Limits
   app.use(express.json({ limit: config.security.bodyLimit }));
   app.use(express.urlencoded({ extended: true, limit: config.security.urlencodedLimit }));
+  app.use(cookieParser());
 
   // 5. Structured HTTP Request Logging
   app.use(requestLogger);

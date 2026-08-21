@@ -1,56 +1,116 @@
 import { useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authApi } from '../api/authApi';
-import { LoginCredentials, RegisterCredentials, User } from '../types/authTypes';
+import {
+  LoginCredentials,
+  RegisterCredentials,
+  ChangePasswordCredentials,
+  User,
+} from '../types/authTypes';
+import { getAccessToken, setAccessToken } from '@/app/api/apiClient';
+
+export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
 
 export const useAuth = () => {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('auth_token'));
+  const queryClient = useQueryClient();
+  const [token, setTokenState] = useState<string | null>(getAccessToken);
 
-  const loginMutation = useMutation({
-    mutationFn: (credentials: LoginCredentials) => authApi.login(credentials),
-    onSuccess: (data) => {
-      localStorage.setItem('auth_token', data.token);
-      localStorage.setItem('auth_user', JSON.stringify(data.user));
-      setToken(data.token);
-      window.location.href = '/dashboard';
+  // Attempt silent refresh on initial application load to restore session from HttpOnly cookie
+  const { isLoading: isInitializing } = useQuery({
+    queryKey: ['auth', 'init'],
+    queryFn: async () => {
+      try {
+        if (!getAccessToken()) {
+          const res = await authApi.refresh();
+          const accessToken = res.accessToken || res.token || '';
+          setTokenState(accessToken);
+          queryClient.setQueryData(['auth', 'me'], res.user);
+          return res.user;
+        }
+      } catch {
+        // No active refresh session
+      }
+      return null;
     },
+    retry: false,
+    staleTime: Infinity,
   });
 
-  const registerMutation = useMutation({
-    mutationFn: (credentials: RegisterCredentials) => authApi.register(credentials),
-    onSuccess: (data) => {
-      localStorage.setItem('auth_token', data.token);
-      localStorage.setItem('auth_user', JSON.stringify(data.user));
-      setToken(data.token);
-      window.location.href = '/dashboard';
-    },
-  });
-
-  const { data: user, isLoading: isLoadingUser } = useQuery<User>({
+  const {
+    data: user,
+    isLoading: isLoadingUser,
+    refetch: refetchUser,
+  } = useQuery<User>({
     queryKey: ['auth', 'me'],
     queryFn: authApi.getMe,
     enabled: !!token,
     retry: false,
   });
 
-  const logout = () => {
-    localStorage.removeItem('auth_token');
-    localStorage.removeItem('auth_user');
-    setToken(null);
-    window.location.href = '/login';
-  };
+  const loginMutation = useMutation({
+    mutationFn: (credentials: LoginCredentials) => authApi.login(credentials),
+    onSuccess: (data) => {
+      const accessToken = data.accessToken || data.token || '';
+      setAccessToken(accessToken);
+      setTokenState(accessToken);
+      queryClient.setQueryData(['auth', 'me'], data.user);
+    },
+  });
+
+  const registerMutation = useMutation({
+    mutationFn: (credentials: RegisterCredentials) => authApi.register(credentials),
+  });
+
+  const logoutMutation = useMutation({
+    mutationFn: authApi.logout,
+    onSettled: () => {
+      setAccessToken(null);
+      setTokenState(null);
+      queryClient.clear();
+    },
+  });
+
+  const logoutAllMutation = useMutation({
+    mutationFn: authApi.logoutAll,
+    onSettled: () => {
+      setAccessToken(null);
+      setTokenState(null);
+      queryClient.clear();
+    },
+  });
+
+  const changePasswordMutation = useMutation({
+    mutationFn: (credentials: ChangePasswordCredentials) =>
+      authApi.changePassword(credentials),
+    onSuccess: () => {
+      setAccessToken(null);
+      setTokenState(null);
+      queryClient.clear();
+    },
+  });
+
+  const isAuthenticated = !!token || !!user;
+  const authStatus: AuthStatus = isInitializing || isLoadingUser
+    ? 'loading'
+    : isAuthenticated
+      ? 'authenticated'
+      : 'unauthenticated';
 
   return {
     token,
     user,
-    isAuthenticated: !!token,
-    isLoadingUser,
+    status: authStatus,
+    isAuthenticated,
+    isLoadingUser: isLoadingUser || isInitializing,
     login: loginMutation.mutateAsync,
     isLoggingIn: loginMutation.isPending,
     loginError: loginMutation.error,
     register: registerMutation.mutateAsync,
     isRegistering: registerMutation.isPending,
     registerError: registerMutation.error,
-    logout,
+    logout: logoutMutation.mutateAsync,
+    logoutAll: logoutAllMutation.mutateAsync,
+    changePassword: changePasswordMutation.mutateAsync,
+    refetchUser,
   };
 };

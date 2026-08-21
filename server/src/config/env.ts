@@ -15,7 +15,12 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   BODY_LIMIT: z.string().default('10mb'),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET must be at least 16 characters long').default('super-secret-jwt-key-replace-in-production-min-32-chars'),
-  JWT_EXPIRES_IN: z.string().default('7d'),
+  JWT_EXPIRES_IN: z.string().default('15m'),
+  JWT_ACCESS_SECRET: z.string().min(16).default('super-secret-jwt-key-replace-in-production-min-32-chars'),
+  JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
+  JWT_REFRESH_SECRET: z.string().min(16).default('super-secret-refresh-key-replace-in-production-min-32-chars'),
+  JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
+  REFRESH_COOKIE_NAME: z.string().default('refreshToken'),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

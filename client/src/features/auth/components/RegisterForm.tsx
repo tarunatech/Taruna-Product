@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { registerSchema } from '../schemas/authSchema';
 import { useAuth } from '../hooks/useAuth';
 
 export const RegisterForm: React.FC = () => {
+  const navigate = useNavigate();
   const { register, isRegistering } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -27,8 +29,9 @@ export const RegisterForm: React.FC = () => {
 
     try {
       await register({ name, email, password });
+      navigate('/login', { replace: true });
     } catch (err: any) {
-      setErrors({ form: err.response?.data?.message || 'Registration failed.' });
+      setErrors({ form: err.response?.data?.error?.message || err.response?.data?.message || 'Registration failed.' });
     }
   };
 
