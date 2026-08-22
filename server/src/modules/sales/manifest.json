@@ -107,6 +107,13 @@
       "description": "Allows authorizing high-value sales orders",
       "group": "Sales Orders",
       "module": "sales"
+    },
+    {
+      "key": "sales.order.delete",
+      "name": "Delete Sales Order / Quotation",
+      "description": "Allows deleting draft quotations and unconfirmed sales orders",
+      "group": "Sales Orders",
+      "module": "sales"
     }
   ],
   "publishedEvents": [
