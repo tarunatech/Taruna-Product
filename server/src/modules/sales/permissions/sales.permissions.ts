@@ -51,6 +51,13 @@ export const SALES_PERMISSIONS: PermissionDefinition[] = [
     group: 'Sales Orders',
     module: 'sales',
   },
+  {
+    key: 'sales.order.delete',
+    name: 'Delete Sales Order / Quotation',
+    description: 'Allows deleting draft quotations and unconfirmed sales orders',
+    group: 'Sales Orders',
+    module: 'sales',
+  },
 ];
 
 // Register sales permissions into platform registry
