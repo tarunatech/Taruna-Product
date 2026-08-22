@@ -1,0 +1,276 @@
+{
+  "name": "crm",
+  "displayName": "Customer Relationship Management",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Comprehensive CRM module for managing lead pipelines, opportunities, contacts, activities, and follow-ups.",
+  "author": "TarunaTech",
+  "dependencies": ["platform"],
+  "compatibility": {
+    "platformVersion": ">=1.0.0"
+  },
+  "navigation": [
+    {
+      "id": "crm-root",
+      "module": "crm",
+      "label": "CRM",
+      "path": "/crm",
+      "icon": "target",
+      "permission": "crm.dashboard.view",
+      "order": 10,
+      "section": "OPERATIONS",
+      "children": [
+        {
+          "id": "crm-dashboard",
+          "label": "CRM Dashboard",
+          "path": "/crm",
+          "permission": "crm.dashboard.view",
+          "order": 1
+        },
+        {
+          "id": "crm-leads",
+          "label": "Leads",
+          "path": "/crm/leads",
+          "permission": "crm.leads.view",
+          "order": 2
+        },
+        {
+          "id": "crm-opportunities",
+          "label": "Opportunities",
+          "path": "/crm/opportunities",
+          "permission": "crm.opportunities.view",
+          "order": 3
+        },
+        {
+          "id": "crm-customers",
+          "label": "Customers",
+          "path": "/crm/customers",
+          "permission": "crm.customers.view",
+          "order": 4
+        },
+        {
+          "id": "crm-contacts",
+          "label": "Contacts",
+          "path": "/crm/contacts",
+          "permission": "crm.contacts.view",
+          "order": 5
+        },
+        {
+          "id": "crm-activities",
+          "label": "Activities",
+          "path": "/crm/activities",
+          "permission": "crm.activities.view",
+          "order": 6
+        },
+        {
+          "id": "crm-followups",
+          "label": "Follow-ups",
+          "path": "/crm/followups",
+          "permission": "crm.followups.view",
+          "order": 7
+        }
+      ]
+    }
+  ],
+  "permissions": [
+    {
+      "key": "crm.dashboard.view",
+      "name": "View CRM Dashboard",
+      "description": "Allows viewing CRM executive metrics, lead pipeline stats, and deal stage distributions",
+      "group": "Dashboard",
+      "module": "crm"
+    },
+    {
+      "key": "crm.leads.view",
+      "name": "View Leads",
+      "description": "Allows viewing lead prospects and detailed lead information",
+      "group": "Leads",
+      "module": "crm"
+    },
+    {
+      "key": "crm.leads.create",
+      "name": "Create Lead",
+      "description": "Allows registering new lead prospects into the CRM pipeline",
+      "group": "Leads",
+      "module": "crm"
+    },
+    {
+      "key": "crm.leads.update",
+      "name": "Update Lead",
+      "description": "Allows editing lead prospect details and qualification status",
+      "group": "Leads",
+      "module": "crm"
+    },
+    {
+      "key": "crm.leads.delete",
+      "name": "Delete Lead",
+      "description": "Allows deleting lead prospects",
+      "group": "Leads",
+      "module": "crm"
+    },
+    {
+      "key": "crm.leads.assign",
+      "name": "Assign Lead",
+      "description": "Allows reassigning lead ownership to team members",
+      "group": "Leads",
+      "module": "crm"
+    },
+    {
+      "key": "crm.leads.convert",
+      "name": "Convert Lead",
+      "description": "Allows converting won leads into Customers, Primary Contacts, and Opportunities",
+      "group": "Leads",
+      "module": "crm"
+    },
+    {
+      "key": "crm.opportunities.view",
+      "name": "View Opportunities",
+      "description": "Allows viewing sales opportunities and deal pipeline stages",
+      "group": "Opportunities",
+      "module": "crm"
+    },
+    {
+      "key": "crm.opportunities.create",
+      "name": "Create Opportunity",
+      "description": "Allows creating new sales opportunities",
+      "group": "Opportunities",
+      "module": "crm"
+    },
+    {
+      "key": "crm.opportunities.update",
+      "name": "Update Opportunity",
+      "description": "Allows updating opportunity deal stage, expected value, and close date",
+      "group": "Opportunities",
+      "module": "crm"
+    },
+    {
+      "key": "crm.opportunities.delete",
+      "name": "Delete Opportunity",
+      "description": "Allows deleting sales opportunities",
+      "group": "Opportunities",
+      "module": "crm"
+    },
+    {
+      "key": "crm.customers.view",
+      "name": "View CRM Customers",
+      "description": "Allows viewing customer profiles and CRM relationship history",
+      "group": "Customers",
+      "module": "crm"
+    },
+    {
+      "key": "crm.customers.create",
+      "name": "Create Customer",
+      "description": "Allows creating new customer entities in CRM",
+      "group": "Customers",
+      "module": "crm"
+    },
+    {
+      "key": "crm.customers.update",
+      "name": "Update Customer",
+      "description": "Allows editing customer profile details",
+      "group": "Customers",
+      "module": "crm"
+    },
+    {
+      "key": "crm.customers.delete",
+      "name": "Delete Customer",
+      "description": "Allows deleting customer records from CRM",
+      "group": "Customers",
+      "module": "crm"
+    },
+    {
+      "key": "crm.contacts.view",
+      "name": "View Contacts",
+      "description": "Allows viewing customer contact persons",
+      "group": "Contacts",
+      "module": "crm"
+    },
+    {
+      "key": "crm.contacts.create",
+      "name": "Create Contact",
+      "description": "Allows adding new contact persons to customer profiles",
+      "group": "Contacts",
+      "module": "crm"
+    },
+    {
+      "key": "crm.contacts.update",
+      "name": "Update Contact",
+      "description": "Allows updating contact person information and primary flag",
+      "group": "Contacts",
+      "module": "crm"
+    },
+    {
+      "key": "crm.contacts.delete",
+      "name": "Delete Contact",
+      "description": "Allows deleting contact persons",
+      "group": "Contacts",
+      "module": "crm"
+    },
+    {
+      "key": "crm.activities.view",
+      "name": "View Activities",
+      "description": "Allows viewing logged interaction timeline (calls, meetings, emails, notes)",
+      "group": "Activities",
+      "module": "crm"
+    },
+    {
+      "key": "crm.activities.create",
+      "name": "Log Activity",
+      "description": "Allows logging customer and prospect interaction activities",
+      "group": "Activities",
+      "module": "crm"
+    },
+    {
+      "key": "crm.activities.update",
+      "name": "Update Activity",
+      "description": "Allows editing logged activity records",
+      "group": "Activities",
+      "module": "crm"
+    },
+    {
+      "key": "crm.activities.delete",
+      "name": "Delete Activity",
+      "description": "Allows deleting activity records",
+      "group": "Activities",
+      "module": "crm"
+    },
+    {
+      "key": "crm.followups.view",
+      "name": "View Follow-ups",
+      "description": "Allows viewing scheduled follow-up tasks and reminders",
+      "group": "Follow-ups",
+      "module": "crm"
+    },
+    {
+      "key": "crm.followups.create",
+      "name": "Schedule Follow-up",
+      "description": "Allows scheduling follow-up tasks",
+      "group": "Follow-ups",
+      "module": "crm"
+    },
+    {
+      "key": "crm.followups.update",
+      "name": "Update Follow-up",
+      "description": "Allows updating scheduled follow-up status, priority, and completion date",
+      "group": "Follow-ups",
+      "module": "crm"
+    },
+    {
+      "key": "crm.followups.delete",
+      "name": "Delete Follow-up",
+      "description": "Allows deleting follow-up tasks",
+      "group": "Follow-ups",
+      "module": "crm"
+    }
+  ],
+  "publishedEvents": [
+    "crm.lead.created",
+    "crm.lead.converted",
+    "crm.opportunity.created",
+    "crm.activity.logged",
+    "crm.followup.scheduled"
+  ],
+  "subscribedEvents": [
+    "sales.customer.created"
+  ]
+}
