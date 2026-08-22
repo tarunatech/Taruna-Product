@@ -4,6 +4,7 @@ import { organizationRoutes } from '../modules/organization';
 import { roleRoutes, memberRoutes, permissionRoutes, meRoutes } from '../modules/rbac';
 import { featureRoutes } from '../modules/[feature-name]';
 import { salesRouter } from '../modules/sales';
+import { crmRouter } from '../modules/CRM';
 
 const router = Router();
 
@@ -16,5 +17,7 @@ router.use('/permissions', permissionRoutes);
 router.use('/me', meRoutes);
 router.use('/features', featureRoutes);
 router.use('/sales', salesRouter);
+router.use('/crm', crmRouter);
 
 export { router as v1Router };
+

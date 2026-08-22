@@ -7,4 +7,10 @@ export * from './permissions';
 export * from './features';
 export * from './customers';
 export * from './quotations';
+export * from './leads';
+export * from './opportunities';
+export * from './contacts';
+export * from './activities';
+export * from './followups';
+
 
