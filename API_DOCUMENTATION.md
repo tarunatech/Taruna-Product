@@ -1,53 +1,103 @@
-# REST API Specification
+# 📚 TarunaERP REST API Specification
 
-Base URL: `http://localhost:5000/api/v1`
-
----
-
-## 🔒 Authentication Flow
-
-- Protected endpoints require the `Authorization` header with a Bearer token:
-  ```
-  Authorization: Bearer <jwt_token>
-  ```
-- Public endpoints: Login, Register, Health check.
+> **Base URL:** `http://localhost:5000/api/v1`  
+> **Health Check Base URL:** `http://localhost:5000/health`  
+> **Format:** JSON  
+> **Content-Type:** `application/json`
 
 ---
 
-## 📑 Core Endpoints
+## 🔒 Authentication & Headers
 
-### 1. Health & Status
+Protected endpoints require the following HTTP headers:
 
-#### `GET /health`
-Returns the status of the server and database connectivity.
+| Header | Description | Required | Example |
+|---|---|:---:|---|
+| `Authorization` | JWT access token obtained via Login / Register | ✅ | `Bearer eyJhbGciOi...` |
+| `X-Organization-ID` | Active tenant organization UUID | ✅ *(Tenant endpoints)* | `e2a45b81-c7d9-4f32-bb19-4a9b9a6df012` |
+| `Content-Type` | MIME type for payload bodies | ✅ | `application/json` |
 
-**Response (200 OK):**
+### Standard Response Format (2xx)
 ```json
 {
   "success": true,
   "statusCode": 200,
-  "message": "Server is healthy",
-  "data": {
-    "status": "UP",
-    "uptime": 124.5,
-    "timestamp": "2026-08-20T14:00:00.000Z"
-  }
+  "message": "Operation completed successfully",
+  "data": { ... }
+}
+```
+
+### Standard Error Format (4xx / 5xx)
+```json
+{
+  "success": false,
+  "statusCode": 400,
+  "errorCode": "VALIDATION_FAILED",
+  "message": "Validation failed on request body",
+  "errors": [
+    {
+      "field": "email",
+      "message": "Invalid email address"
+    }
+  ]
 }
 ```
 
 ---
 
-### 2. Authentication (`/api/v1/auth`)
+## 📑 Table of Contents
+
+1. [Health & System](#1-health--system)
+2. [Authentication (`/api/v1/auth`)](#2-authentication-apiv1auth)
+3. [Organizations (`/api/v1/organizations`)](#3-organizations-apiv1organizations)
+4. [RBAC & Access Control (`/api/v1/roles`, `/members`, `/permissions`, `/me`)](#4-rbac--access-control)
+5. [Sales Module (`/api/v1/sales`)](#5-sales-module-apiv1sales)
+   - [Customers](#51-customers-apiv1salescustomers)
+   - [Quotations](#52-quotations-apiv1salesquotations)
+   - [Sales Orders](#53-sales-orders-apiv1salesorders)
+   - [Invoices](#54-invoices-apiv1salesinvoices)
+   - [Payments](#55-payments-apiv1salespayments)
+6. [CRM Module (`/api/v1/crm`)](#6-crm-module-apiv1crm)
+   - [Dashboard](#61-crm-dashboard-apiv1crmdashboard)
+   - [Leads](#62-leads-apiv1crmleads)
+   - [Opportunities](#63-opportunities-apiv1crmopportunities)
+   - [Contacts](#64-contacts-apiv1crmcontacts)
+   - [Activities](#65-activities-apiv1crmactivities)
+   - [Follow-ups](#66-follow-ups-apiv1crmfollowups)
+
+---
+
+## 1. Health & System
+
+#### `GET /health`
+Server uptime and basic liveness status.
+
+**Response (200 OK):**
+```json
+{
+  "status": "UP",
+  "uptime": 124.5,
+  "timestamp": "2026-08-24T10:00:00.000Z"
+}
+```
+
+#### `GET /health/ready`
+Readiness check verifying database connection and migrations.
+
+---
+
+## 2. Authentication (`/api/v1/auth`)
 
 #### `POST /api/v1/auth/register`
-Register a new user account.
+Create a new user account.
 
 **Request Body:**
 ```json
 {
-  "name": "Jane Doe",
-  "email": "jane@example.com",
-  "password": "SecurePassword123!"
+  "email": "admin@taruna.com",
+  "password": "Password123!",
+  "firstName": "Ronak",
+  "lastName": "Patel"
 }
 ```
 
@@ -59,25 +109,24 @@ Register a new user account.
   "message": "User registered successfully",
   "data": {
     "user": {
-      "id": "usr_94b1a4f0",
-      "name": "Jane Doe",
-      "email": "jane@example.com",
-      "role": "USER",
-      "createdAt": "2026-08-20T14:00:00.000Z"
+      "id": "e2a45b81-c7d9-4f32-bb19-4a9b9a6df012",
+      "email": "admin@taruna.com",
+      "firstName": "Ronak",
+      "lastName": "Patel"
     },
-    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
   }
 }
 ```
 
 #### `POST /api/v1/auth/login`
-Authenticate existing user.
+Authenticate with email and password.
 
 **Request Body:**
 ```json
 {
-  "email": "jane@example.com",
-  "password": "SecurePassword123!"
+  "email": "admin@taruna.com",
+  "password": "Password123!"
 }
 ```
 
@@ -89,80 +138,371 @@ Authenticate existing user.
   "message": "Login successful",
   "data": {
     "user": {
-      "id": "usr_94b1a4f0",
-      "name": "Jane Doe",
-      "email": "jane@example.com",
-      "role": "USER"
+      "id": "e2a45b81-c7d9-4f32-bb19-4a9b9a6df012",
+      "email": "admin@taruna.com",
+      "firstName": "Ronak",
+      "lastName": "Patel"
     },
-    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
   }
 }
 ```
 
 #### `GET /api/v1/auth/me` *(Protected)*
-Retrieve current authenticated user session.
+Get authenticated user identity.
 
-**Response (200 OK):**
+**Headers:** `Authorization: Bearer <token>`
+
+---
+
+## 3. Organizations (`/api/v1/organizations`)
+
+#### `POST /api/v1/organizations` *(Protected)*
+Create a new multi-tenant organization.
+
+**Headers:** `Authorization: Bearer <token>`
+
+**Request Body:**
+```json
+{
+  "name": "Taruna Technologies",
+  "slug": "taruna-tech"
+}
+```
+
+**Response (201 Created):**
 ```json
 {
   "success": true,
-  "statusCode": 200,
-  "message": "Session retrieved",
+  "statusCode": 201,
+  "message": "Organization created successfully",
   "data": {
-    "id": "usr_94b1a4f0",
-    "name": "Jane Doe",
-    "email": "jane@example.com",
-    "role": "USER"
+    "id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+    "name": "Taruna Technologies",
+    "slug": "taruna-tech",
+    "status": "ACTIVE",
+    "createdAt": "2026-08-24T10:00:00.000Z"
   }
+}
+```
+
+#### `GET /api/v1/organizations` *(Protected)*
+List organizations the authenticated user belongs to.
+
+---
+
+## 4. RBAC & Access Control
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/roles` | List organization roles |
+| `POST` | `/api/v1/roles` | Create a custom role |
+| `GET` | `/api/v1/members` | List members in the active organization |
+| `POST` | `/api/v1/members/invite` | Invite a new user to organization |
+| `GET` | `/api/v1/permissions` | List all platform permissions |
+| `GET` | `/api/v1/me` | Current user tenant context, roles, and effective permissions |
+
+---
+
+## 5. Sales Module (`/api/v1/sales`)
+
+> All Sales endpoints require `Authorization: Bearer <token>` and `X-Organization-ID: <org_id>`.
+
+```
+Sales Lifecycle:
+Customer  ──>  Quotation  ──>  Sales Order  ──>  Invoice  ──>  Payment
+```
+
+---
+
+### 5.1 Customers (`/api/v1/sales/customers`)
+
+| Method | Endpoint | Description | Permission |
+|---|---|---|---|
+| `GET` | `/api/v1/sales/customers` | List customers (`?page=1&limit=10&search=`) | `sales.customer.view` |
+| `GET` | `/api/v1/sales/customers/:id` | Get customer details | `sales.customer.view` |
+| `POST` | `/api/v1/sales/customers` | Create new customer | `sales.customer.create` |
+| `PUT` | `/api/v1/sales/customers/:id` | Update customer | `sales.customer.edit` |
+| `DELETE` | `/api/v1/sales/customers/:id` | Soft-delete / deactivate customer | `sales.customer.delete` |
+
+**POST /api/v1/sales/customers — Request Body:**
+```json
+{
+  "name": "Acme Industrial Supplies",
+  "email": "purchasing@acme.com",
+  "phone": "+919876543210",
+  "address": "45 Industrial Zone",
+  "city": "Ahmedabad",
+  "state": "Gujarat",
+  "country": "India",
+  "postalCode": "380001",
+  "taxNumber": "GSTIN24AAACA1234A1Z5"
 }
 ```
 
 ---
 
-### 3. Feature Slice Example (`/api/v1/features`)
+### 5.2 Quotations (`/api/v1/sales/quotations`)
 
-#### `GET /api/v1/features` *(Protected)*
-Fetch paginated feature items.
+| Method | Endpoint | Description | Permission |
+|---|---|---|---|
+| `GET` | `/api/v1/sales/quotations` | List quotations (`?status=&customerId=`) | `sales.order.view` |
+| `GET` | `/api/v1/sales/quotations/:id` | Get quotation with items & customer | `sales.order.view` |
+| `POST` | `/api/v1/sales/quotations` | Create quotation with line items | `sales.order.create` |
+| `PUT` | `/api/v1/sales/quotations/:id` | Update quotation | `sales.order.create` |
+| `PATCH` | `/api/v1/sales/quotations/:id/status` | Update status (`SENT`, `ACCEPTED`, `REJECTED`, `EXPIRED`) | `sales.order.create` |
+| `DELETE` | `/api/v1/sales/quotations/:id` | Delete draft quotation | `sales.order.delete` |
 
-**Query Parameters:**
-- `page` (optional, default: `1`)
-- `limit` (optional, default: `10`)
-- `search` (optional)
-
-**Response (200 OK):**
+**POST /api/v1/sales/quotations — Request Body:**
 ```json
 {
-  "success": true,
-  "statusCode": 200,
-  "message": "Items fetched successfully",
-  "data": {
-    "items": [
-      {
-        "id": "feat_123",
-        "title": "ERP Inventory Module",
-        "description": "Stock tracking and purchase orders",
-        "status": "ACTIVE",
-        "createdAt": "2026-08-20T14:00:00.000Z"
-      }
-    ],
-    "pagination": {
-      "page": 1,
-      "limit": 10,
-      "total": 1,
-      "totalPages": 1
+  "customerId": "8a5291fb-4890-4c3e-8fae-c1ec6635c029",
+  "validUntil": "2026-12-31T23:59:59Z",
+  "currency": "USD",
+  "notes": "Valid for 30 days from proposal date",
+  "terms": "50% advance, balance on delivery",
+  "items": [
+    {
+      "itemDescription": "Enterprise Software License",
+      "quantity": 5,
+      "unitPrice": 1200.00,
+      "taxRate": 18,
+      "discount": 100.00
+    },
+    {
+      "itemDescription": "Implementation & Setup Support",
+      "quantity": 1,
+      "unitPrice": 800.00,
+      "taxRate": 18,
+      "discount": 0.00
     }
-  }
+  ]
 }
 ```
 
-#### `POST /api/v1/features` *(Protected)*
-Create a new feature item.
+---
 
-**Request Body:**
+### 5.3 Sales Orders (`/api/v1/sales/orders`)
+
+| Method | Endpoint | Description | Permission |
+|---|---|---|---|
+| `GET` | `/api/v1/sales/orders` | List sales orders (`?status=&customerId=&quotationId=`) | `sales.order.view` |
+| `GET` | `/api/v1/sales/orders/:id` | Get order with line items, customer & quote | `sales.order.view` |
+| `POST` | `/api/v1/sales/orders/from-quotation` | **1-Click Convert** accepted quote into Sales Order | `sales.order.create` |
+| `POST` | `/api/v1/sales/orders` | Create Sales Order directly | `sales.order.create` |
+| `PUT` | `/api/v1/sales/orders/:id` | Update Sales Order header & items (DRAFT/CONFIRMED) | `sales.order.update` |
+| `PATCH` | `/api/v1/sales/orders/:id/status` | Change status (`CONFIRMED`, `PROCESSING`, `SHIPPED`, `DELIVERED`, `CANCELLED`) | `sales.order.update` |
+| `DELETE` | `/api/v1/sales/orders/:id` | Delete DRAFT or CANCELLED order | `sales.order.delete` |
+
+**POST /api/v1/sales/orders/from-quotation — Request Body:**
 ```json
 {
-  "title": "ERP Inventory Module",
-  "description": "Stock tracking and purchase orders",
-  "status": "ACTIVE"
+  "quotationId": "48b3b3a1-7789-49ee-8aa9-2169b1897e01",
+  "deliveryDate": "2026-09-15T00:00:00Z",
+  "shippingAddress": "45 Industrial Zone, Ahmedabad, Gujarat",
+  "billingAddress": "45 Industrial Zone, Ahmedabad, Gujarat",
+  "notes": "Expedited processing requested"
+}
+```
+
+---
+
+### 5.4 Invoices (`/api/v1/sales/invoices`)
+
+| Method | Endpoint | Description | Permission |
+|---|---|---|---|
+| `GET` | `/api/v1/sales/invoices` | List invoices (`?status=&customerId=&salesOrderId=&overdue=true`) | `sales.invoice.view` |
+| `GET` | `/api/v1/sales/invoices/:id` | Get invoice by ID with balance details | `sales.invoice.view` |
+| `POST` | `/api/v1/sales/invoices/from-sales-order` | **1-Click Convert** Sales Order into Invoice | `sales.invoice.create` |
+| `POST` | `/api/v1/sales/invoices` | Create invoice directly | `sales.invoice.create` |
+| `PUT` | `/api/v1/sales/invoices/:id` | Update draft invoice | `sales.invoice.update` |
+| `PATCH` | `/api/v1/sales/invoices/:id/status` | Update status (`SENT`, `PAID`, `OVERDUE`, `CANCELLED`) | `sales.invoice.update` |
+| `PATCH` | `/api/v1/sales/invoices/:id/payment` | Record payment directly against invoice | `sales.invoice.payment` |
+| `DELETE` | `/api/v1/sales/invoices/:id` | Delete DRAFT or CANCELLED invoice | `sales.invoice.delete` |
+
+**POST /api/v1/sales/invoices/from-sales-order — Request Body:**
+```json
+{
+  "salesOrderId": "7c8230aa-3b21-4f9e-a89c-091a92e1045e",
+  "dueDate": "2026-09-30T23:59:59Z",
+  "notes": "Net 30 invoice terms"
+}
+```
+
+---
+
+### 5.5 Payments (`/api/v1/sales/payments`)
+
+| Method | Endpoint | Description | Permission |
+|---|---|---|---|
+| `GET` | `/api/v1/sales/payments` | List payments (`?invoiceId=&customerId=&paymentMethod=&status=`) | `sales.payment.view` |
+| `GET` | `/api/v1/sales/payments/invoice/:invoiceId` | Get all payments for a specific invoice | `sales.payment.view` |
+| `GET` | `/api/v1/sales/payments/:id` | Get payment by ID | `sales.payment.view` |
+| `POST` | `/api/v1/sales/payments` | Record new payment (auto-updates invoice `amountPaid` & `status`) | `sales.payment.create` |
+| `PATCH` | `/api/v1/sales/payments/:id/status` | Void or Refund payment (reverses invoice balance) | `sales.payment.refund` |
+| `DELETE` | `/api/v1/sales/payments/:id` | Delete FAILED or VOIDED payment | `sales.payment.delete` |
+
+**POST /api/v1/sales/payments — Request Body:**
+```json
+{
+  "invoiceId": "d381014e-1289-4bc2-b91c-a11681283e91",
+  "paymentMethod": "UPI",
+  "amount": 2500.00,
+  "currency": "USD",
+  "paymentDate": "2026-08-24T12:00:00Z",
+  "reference": "UPI/1234567890/HDFC",
+  "notes": "Initial milestone payment received"
+}
+```
+*Supported Payment Methods:* `CASH`, `BANK_TRANSFER`, `CHEQUE`, `ONLINE`, `UPI`
+
+**PATCH /api/v1/sales/payments/:id/status — Request Body (Void / Refund):**
+```json
+{
+  "status": "REFUNDED",
+  "notes": "Client requested refund due to duplicate transaction"
+}
+```
+
+---
+
+## 6. CRM Module (`/api/v1/crm`)
+
+> All CRM endpoints require `Authorization: Bearer <token>` and `X-Organization-ID: <org_id>`.
+
+---
+
+### 6.1 CRM Dashboard (`/api/v1/crm/dashboard`)
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/crm/dashboard/metrics` | High-level CRM metrics (total leads, open opps, pipeline value, conversion rate) |
+| `GET` | `/api/v1/crm/dashboard/pipeline` | Pipeline breakdown grouped by stage |
+| `GET` | `/api/v1/crm/dashboard/activities` | Upcoming and overdue activities summary |
+
+---
+
+### 6.2 Leads (`/api/v1/crm/leads`)
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/crm/leads` | List leads (`?status=&source=&assignedToId=&search=`) |
+| `GET` | `/api/v1/crm/leads/:id` | Get lead by ID |
+| `POST` | `/api/v1/crm/leads` | Create new lead |
+| `PUT` | `/api/v1/crm/leads/:id` | Update lead details |
+| `POST` | `/api/v1/crm/leads/:id/convert` | Convert lead into an Account / Contact / Opportunity |
+| `DELETE` | `/api/v1/crm/leads/:id` | Delete lead |
+
+**POST /api/v1/crm/leads — Request Body:**
+```json
+{
+  "firstName": "Amit",
+  "lastName": "Shah",
+  "company": "Apex Dynamics",
+  "email": "amit.shah@apexdynamics.in",
+  "phone": "+919825012345",
+  "status": "NEW",
+  "source": "WEBSITE",
+  "notes": "Interested in TarunaERP manufacturing bundle"
+}
+```
+
+---
+
+### 6.3 Opportunities (`/api/v1/crm/opportunities`)
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/crm/opportunities` | List opportunities (`?stage=&customerId=&assignedToId=`) |
+| `GET` | `/api/v1/crm/opportunities/:id` | Get opportunity details |
+| `POST` | `/api/v1/crm/opportunities` | Create new deal / opportunity |
+| `PUT` | `/api/v1/crm/opportunities/:id` | Update opportunity |
+| `PATCH` | `/api/v1/crm/opportunities/:id/stage` | Update pipeline stage (`PROSPECTING`, `QUALIFICATION`, `PROPOSAL`, `NEGOTIATION`, `CLOSED_WON`, `CLOSED_LOST`) |
+| `DELETE` | `/api/v1/crm/opportunities/:id` | Delete opportunity |
+
+**POST /api/v1/crm/opportunities — Request Body:**
+```json
+{
+  "title": "50-Seat ERP Deployment",
+  "customerId": "8a5291fb-4890-4c3e-8fae-c1ec6635c029",
+  "amount": 25000.00,
+  "currency": "USD",
+  "stage": "PROPOSAL",
+  "probability": 70,
+  "expectedCloseDate": "2026-10-31T00:00:00Z"
+}
+```
+
+---
+
+### 6.4 Contacts (`/api/v1/crm/contacts`)
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/crm/contacts` | List contacts (`?customerId=&search=`) |
+| `GET` | `/api/v1/crm/contacts/:id` | Get contact by ID |
+| `POST` | `/api/v1/crm/contacts` | Create a contact linked to customer |
+| `PUT` | `/api/v1/crm/contacts/:id` | Update contact |
+| `DELETE` | `/api/v1/crm/contacts/:id` | Delete contact |
+
+**POST /api/v1/crm/contacts — Request Body:**
+```json
+{
+  "customerId": "8a5291fb-4890-4c3e-8fae-c1ec6635c029",
+  "firstName": "Pooja",
+  "lastName": "Mehta",
+  "email": "pooja.mehta@acme.com",
+  "phone": "+919879012345",
+  "jobTitle": "Head of Procurement",
+  "isPrimary": true
+}
+```
+
+---
+
+### 6.5 Activities (`/api/v1/crm/activities`)
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/crm/activities` | List logged activities (`?leadId=&opportunityId=&type=`) |
+| `GET` | `/api/v1/crm/activities/:id` | Get activity by ID |
+| `POST` | `/api/v1/crm/activities` | Log a call, meeting, email, or note |
+| `PUT` | `/api/v1/crm/activities/:id` | Update activity |
+| `DELETE` | `/api/v1/crm/activities/:id` | Delete activity |
+
+**POST /api/v1/crm/activities — Request Body:**
+```json
+{
+  "leadId": "2b9a77ee-45cd-41e9-918b-11782a991823",
+  "type": "CALL",
+  "subject": "Introductory Discovery Call",
+  "description": "Discussed ERP requirements, customer requested a demo next Tuesday.",
+  "durationMinutes": 30,
+  "activityDate": "2026-08-24T14:30:00Z"
+}
+```
+*Supported Types:* `CALL`, `MEETING`, `EMAIL`, `NOTE`, `TASK`
+
+---
+
+### 6.6 Follow-ups (`/api/v1/crm/followups`)
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/crm/followups` | List pending / completed follow-ups (`?status=&priority=&dueFrom=`) |
+| `GET` | `/api/v1/crm/followups/:id` | Get follow-up by ID |
+| `POST` | `/api/v1/crm/followups` | Schedule a follow-up task |
+| `PUT` | `/api/v1/crm/followups/:id` | Update follow-up |
+| `PATCH` | `/api/v1/crm/followups/:id/complete` | Mark follow-up as completed |
+| `DELETE` | `/api/v1/crm/followups/:id` | Delete follow-up |
+
+**POST /api/v1/crm/followups — Request Body:**
+```json
+{
+  "opportunityId": "9f81a1bb-201a-49ce-b89a-00192a819033",
+  "title": "Send revised commercial proposal",
+  "dueDate": "2026-08-28T17:00:00Z",
+  "priority": "HIGH",
+  "status": "PENDING"
 }
 ```

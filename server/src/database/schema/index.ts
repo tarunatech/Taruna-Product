@@ -12,5 +12,8 @@ export * from './opportunities';
 export * from './contacts';
 export * from './activities';
 export * from './followups';
+export * from './salesOrders';
+export * from './invoices';
+export * from './payments';
 
 
