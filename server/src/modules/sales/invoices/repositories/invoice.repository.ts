@@ -8,9 +8,9 @@ import {
   InvoiceItemEntity,
   NewInvoiceItemEntity,
   InvoiceStatus,
-} from '../../../../database/schema/invoices';
-import { customers, CustomerEntity } from '../../../../database/schema/customers';
-import { salesOrders, SalesOrderEntity } from '../../../../database/schema/salesOrders';
+} from '../../../../database/schema';
+import { customers, CustomerEntity } from '../../../../database/schema';
+import { salesOrders, SalesOrderEntity } from '../../../../database/schema';
 import { InvoiceQueryDto } from '../dto/invoice.dto';
 
 export interface InvoiceWithRelationsRow {

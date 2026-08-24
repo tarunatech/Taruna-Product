@@ -8,8 +8,8 @@ import {
   QuotationItemEntity,
   NewQuotationItemEntity,
   QuotationStatus,
-} from '../../../../database/schema/quotations';
-import { customers, CustomerEntity } from '../../../../database/schema/customers';
+} from '../../../../database/schema';
+import { customers, CustomerEntity } from '../../../../database/schema';
 import { QuotationQueryDto } from '../dto/quotation.dto';
 
 export interface QuotationWithCustomerRow {

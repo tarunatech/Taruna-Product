@@ -1,4 +1,4 @@
-import { CustomerEntity } from '../../../../database/schema/customers';
+import { CustomerEntity } from '../../../../database/schema';
 import { CRMCustomerResponseDto } from '../dto/customer.dto';
 
 export class CRMCustomerMapper {

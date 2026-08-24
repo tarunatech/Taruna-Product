@@ -1,4 +1,4 @@
-import { OpportunityEntity } from '../../../../database/schema/opportunities';
+import { OpportunityEntity } from '../../../../database/schema';
 import { OpportunityResponseDto } from '../dto/opportunity.dto';
 
 export class OpportunityMapper {

@@ -8,9 +8,9 @@ import {
   SalesOrderItemEntity,
   NewSalesOrderItemEntity,
   SalesOrderStatus,
-} from '../../../../database/schema/salesOrders';
-import { customers, CustomerEntity } from '../../../../database/schema/customers';
-import { quotations, QuotationEntity } from '../../../../database/schema/quotations';
+} from '../../../../database/schema';
+import { customers, CustomerEntity } from '../../../../database/schema';
+import { quotations, QuotationEntity } from '../../../../database/schema';
 import { SalesOrderQueryDto } from '../dto/salesOrder.dto';
 
 export interface SalesOrderWithRelationsRow {

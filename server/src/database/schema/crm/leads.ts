@@ -7,9 +7,9 @@ import {
   index,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { organizations } from './organizations';
-import { users } from './users';
-import { customers } from './customers';
+import { organizations } from '../organization/organizations';
+import { users } from '../auth/users';
+import { customers } from '../sales/customers';
 
 export const leadStatusEnum = ['NEW', 'CONTACTED', 'QUALIFIED', 'PROPOSAL', 'WON', 'LOST'] as const;
 export type LeadStatus = (typeof leadStatusEnum)[number];

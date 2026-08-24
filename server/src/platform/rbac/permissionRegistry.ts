@@ -1,5 +1,5 @@
 import { db } from '../../database/db';
-import { permissions, PermissionEntity } from '../../database/schema/permissions';
+import { permissions, PermissionEntity } from '../../database/schema';
 import { PermissionDefinition } from '../contracts/rbac/rbac.types';
 import { logger } from '../../common/utils/logger';
 

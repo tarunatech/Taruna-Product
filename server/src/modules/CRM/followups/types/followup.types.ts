@@ -1,4 +1,4 @@
-import { FollowupStatus, FollowupPriority } from '../../../../database/schema/followups';
+import { FollowupStatus, FollowupPriority } from '../../../../database/schema';
 
 export interface FollowupFilterQuery {
   search?: string;

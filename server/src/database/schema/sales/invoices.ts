@@ -9,10 +9,10 @@ import {
   uniqueIndex,
   index,
 } from 'drizzle-orm/pg-core';
-import { organizations } from './organizations';
+import { organizations } from '../organization/organizations';
 import { customers } from './customers';
 import { salesOrders } from './salesOrders';
-import { users } from './users';
+import { users } from '../auth/users';
 
 export const invoiceStatusEnum = [
   'DRAFT',

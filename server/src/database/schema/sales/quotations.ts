@@ -8,9 +8,9 @@ import {
   index,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { organizations } from './organizations';
+import { organizations } from '../organization/organizations';
 import { customers } from './customers';
-import { users } from './users';
+import { users } from '../auth/users';
 
 export const quotationStatusEnum = [
   'DRAFT',

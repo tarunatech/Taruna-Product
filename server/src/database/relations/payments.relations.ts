@@ -1,9 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { payments } from '../schema/payments';
-import { organizations } from '../schema/organizations';
-import { customers } from '../schema/customers';
-import { invoices } from '../schema/invoices';
-import { users } from '../schema/users';
+import { payments, organizations, customers, invoices, users } from '../schema';
 
 export const paymentsRelations = relations(payments, ({ one }) => ({
   organization: one(organizations, {

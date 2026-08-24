@@ -1,4 +1,4 @@
-import { OpportunityStage } from '../../../../database/schema/opportunities';
+import { OpportunityStage } from '../../../../database/schema';
 
 export interface OpportunityFilterQuery {
   search?: string;

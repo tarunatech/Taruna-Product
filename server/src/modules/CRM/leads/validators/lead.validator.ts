@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { leadStatusEnum, leadSourceEnum } from '../../../../database/schema/leads';
+import { leadStatusEnum, leadSourceEnum } from '../../../../database/schema';
 
 export const createLeadSchema = z.object({
   leadNumber: z.string().trim().optional(),

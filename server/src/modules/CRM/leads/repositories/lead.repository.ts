@@ -1,5 +1,5 @@
 import { db } from '../../../../database/db';
-import { leads, LeadEntity, NewLeadEntity } from '../../../../database/schema/leads';
+import { leads, LeadEntity, NewLeadEntity } from '../../../../database/schema';
 import { eq, and, ilike, or, count, desc } from 'drizzle-orm';
 import { LeadFilterQuery } from '../types/lead.types';
 

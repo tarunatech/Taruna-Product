@@ -1,4 +1,4 @@
-import { LeadStatus, LeadSource } from '../../../../database/schema/leads';
+import { LeadStatus, LeadSource } from '../../../../database/schema';
 
 export interface LeadFilterQuery {
   search?: string;

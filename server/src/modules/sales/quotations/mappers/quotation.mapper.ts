@@ -1,5 +1,5 @@
-import { QuotationEntity, QuotationItemEntity } from '../../../../database/schema/quotations';
-import { CustomerEntity } from '../../../../database/schema/customers';
+import { QuotationEntity, QuotationItemEntity } from '../../../../database/schema';
+import { CustomerEntity } from '../../../../database/schema';
 import {
   QuotationResponseDto,
   QuotationListResponseDto,

@@ -1,5 +1,5 @@
 import { db } from '../../../../database/db';
-import { activities, ActivityEntity, NewActivityEntity } from '../../../../database/schema/activities';
+import { activities, ActivityEntity, NewActivityEntity } from '../../../../database/schema';
 import { eq, and, ilike, or, count, desc } from 'drizzle-orm';
 import { ActivityFilterQuery } from '../types/activity.types';
 

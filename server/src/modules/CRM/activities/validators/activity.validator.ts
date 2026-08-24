@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { activityTypeEnum } from '../../../../database/schema/activities';
+import { activityTypeEnum } from '../../../../database/schema';
 
 export const createActivitySchema = z.object({
   type: z.enum(activityTypeEnum),

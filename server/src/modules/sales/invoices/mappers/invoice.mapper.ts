@@ -1,6 +1,6 @@
-import { InvoiceEntity, InvoiceItemEntity } from '../../../../database/schema/invoices';
-import { CustomerEntity } from '../../../../database/schema/customers';
-import { SalesOrderEntity } from '../../../../database/schema/salesOrders';
+import { InvoiceEntity, InvoiceItemEntity } from '../../../../database/schema';
+import { CustomerEntity } from '../../../../database/schema';
+import { SalesOrderEntity } from '../../../../database/schema';
 import {
   InvoiceResponseDto,
   InvoiceListResponseDto,

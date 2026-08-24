@@ -1,6 +1,6 @@
 import { pgTable, text, timestamp, uuid, index, uniqueIndex } from 'drizzle-orm/pg-core';
 import { roles } from './roles';
-import { organizationMemberships } from './memberships';
+import { organizationMemberships } from '../organization/memberships';
 
 export const permissions = pgTable(
   'permissions',

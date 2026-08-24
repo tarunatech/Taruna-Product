@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { followupStatusEnum, followupPriorityEnum } from '../../../../database/schema/followups';
+import { followupStatusEnum, followupPriorityEnum } from '../../../../database/schema';
 
 export const createFollowupSchema = z.object({
   title: z.string().trim().min(1, 'Follow-up title is required'),

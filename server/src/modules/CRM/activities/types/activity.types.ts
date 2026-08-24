@@ -1,4 +1,4 @@
-import { ActivityType } from '../../../../database/schema/activities';
+import { ActivityType } from '../../../../database/schema';
 
 export interface ActivityFilterQuery {
   search?: string;

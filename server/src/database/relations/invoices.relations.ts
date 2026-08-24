@@ -1,9 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { invoices, invoiceItems } from '../schema/invoices';
-import { organizations } from '../schema/organizations';
-import { customers } from '../schema/customers';
-import { salesOrders } from '../schema/salesOrders';
-import { users } from '../schema/users';
+import { invoices, invoiceItems, organizations, customers, salesOrders, users } from '../schema';
 
 export const invoicesRelations = relations(invoices, ({ one, many }) => ({
   organization: one(organizations, {

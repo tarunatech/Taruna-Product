@@ -1,5 +1,5 @@
 import { db } from '../../../../database/db';
-import { customers, CustomerEntity, NewCustomerEntity } from '../../../../database/schema/customers';
+import { customers, CustomerEntity, NewCustomerEntity } from '../../../../database/schema';
 import { eq, and, ilike, or, count, desc } from 'drizzle-orm';
 import { CRMCustomerFilterQuery } from '../types/customer.types';
 

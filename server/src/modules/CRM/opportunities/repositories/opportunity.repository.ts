@@ -1,5 +1,5 @@
 import { db } from '../../../../database/db';
-import { opportunities, OpportunityEntity, NewOpportunityEntity } from '../../../../database/schema/opportunities';
+import { opportunities, OpportunityEntity, NewOpportunityEntity } from '../../../../database/schema';
 import { eq, and, ilike, or, count, desc } from 'drizzle-orm';
 import { OpportunityFilterQuery } from '../types/opportunity.types';
 

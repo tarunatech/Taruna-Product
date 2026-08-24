@@ -1,6 +1,6 @@
-import { PaymentEntity } from '../../../../database/schema/payments';
-import { InvoiceEntity } from '../../../../database/schema/invoices';
-import { CustomerEntity } from '../../../../database/schema/customers';
+import { PaymentEntity } from '../../../../database/schema';
+import { InvoiceEntity } from '../../../../database/schema';
+import { CustomerEntity } from '../../../../database/schema';
 import {
   PaymentResponseDto,
   PaymentListResponseDto,

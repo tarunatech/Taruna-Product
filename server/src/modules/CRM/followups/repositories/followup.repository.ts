@@ -1,5 +1,5 @@
 import { db } from '../../../../database/db';
-import { followups, FollowupEntity, NewFollowupEntity } from '../../../../database/schema/followups';
+import { followups, FollowupEntity, NewFollowupEntity } from '../../../../database/schema';
 import { eq, and, ilike, or, count, desc } from 'drizzle-orm';
 import { FollowupFilterQuery } from '../types/followup.types';
 

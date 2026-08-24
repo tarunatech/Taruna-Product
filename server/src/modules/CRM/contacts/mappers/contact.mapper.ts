@@ -1,4 +1,4 @@
-import { ContactEntity } from '../../../../database/schema/contacts';
+import { ContactEntity } from '../../../../database/schema';
 import { ContactResponseDto } from '../dto/contact.dto';
 
 export class ContactMapper {

@@ -1,5 +1,5 @@
 import { db } from '../../../../database/db';
-import { contacts, ContactEntity, NewContactEntity } from '../../../../database/schema/contacts';
+import { contacts, ContactEntity, NewContactEntity } from '../../../../database/schema';
 import { eq, and, ilike, or, count, desc } from 'drizzle-orm';
 import { ContactFilterQuery } from '../types/contact.types';
 

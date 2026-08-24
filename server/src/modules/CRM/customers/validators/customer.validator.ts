@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { customerStatusEnum } from '../../../../database/schema/customers';
+import { customerStatusEnum } from '../../../../database/schema';
 
 export const createCRMCustomerSchema = z.object({
   customerCode: z.string().trim().optional(),
