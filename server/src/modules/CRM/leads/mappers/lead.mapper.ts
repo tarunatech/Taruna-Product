@@ -1,4 +1,4 @@
-import { LeadEntity } from '../../../../database/schema/leads';
+import { LeadEntity } from '../../../../database/schema';
 import { LeadResponseDto } from '../dto/lead.dto';
 
 export class LeadMapper {

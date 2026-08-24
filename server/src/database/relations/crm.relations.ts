@@ -1,12 +1,14 @@
 import { relations } from 'drizzle-orm';
-import { organizations } from '../schema/organizations';
-import { users } from '../schema/users';
-import { customers } from '../schema/customers';
-import { leads } from '../schema/leads';
-import { opportunities } from '../schema/opportunities';
-import { contacts } from '../schema/contacts';
-import { activities } from '../schema/activities';
-import { followups } from '../schema/followups';
+import {
+  organizations,
+  users,
+  customers,
+  leads,
+  opportunities,
+  contacts,
+  activities,
+  followups,
+} from '../schema';
 
 export const leadsRelations = relations(leads, ({ one, many }) => ({
   organization: one(organizations, {

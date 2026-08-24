@@ -1,14 +1,14 @@
 import { eq, and, inArray, count, sql } from 'drizzle-orm';
 import { db } from '../../../database/db';
-import { roles, RoleEntity, NewRoleEntity } from '../../../database/schema/roles';
+import { roles, RoleEntity, NewRoleEntity } from '../../../database/schema';
 import {
   permissions,
   rolePermissions,
   organizationMembershipRoles,
   PermissionEntity,
-} from '../../../database/schema/permissions';
-import { organizationMemberships } from '../../../database/schema/memberships';
-import { users } from '../../../database/schema/users';
+} from '../../../database/schema';
+import { organizationMemberships } from '../../../database/schema';
+import { users } from '../../../database/schema';
 import { MemberRoleSummaryDto } from '../dto/rbac.dto';
 
 export class RbacRepository {

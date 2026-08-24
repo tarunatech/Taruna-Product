@@ -1,5 +1,5 @@
 import { pgTable, text, timestamp, uuid, index, uniqueIndex } from 'drizzle-orm/pg-core';
-import { organizations } from './organizations';
+import { organizations } from '../organization/organizations';
 
 export const customerStatusEnum = ['ACTIVE', 'INACTIVE', 'BLOCKED'] as const;
 export type CustomerStatus = (typeof customerStatusEnum)[number];
@@ -40,4 +40,3 @@ export const customers = pgTable(
 
 export type CustomerEntity = typeof customers.$inferSelect;
 export type NewCustomerEntity = typeof customers.$inferInsert;
-

@@ -1,4 +1,4 @@
-import { UserEntity } from '../../../database/schema/users';
+import { UserEntity } from '../../../database/schema';
 import { UserResponseDto } from '../dto/auth.dto';
 
 export class AuthMapper {

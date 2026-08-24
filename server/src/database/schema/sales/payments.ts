@@ -8,10 +8,10 @@ import {
   uniqueIndex,
   index,
 } from 'drizzle-orm/pg-core';
-import { organizations } from './organizations';
+import { organizations } from '../organization/organizations';
 import { customers } from './customers';
 import { invoices } from './invoices';
-import { users } from './users';
+import { users } from '../auth/users';
 
 export const paymentMethodEnum = [
   'CASH',

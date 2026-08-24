@@ -1,8 +1,5 @@
 import { db, pool } from './db';
-import { users } from './schema/users';
-import { organizations } from './schema/organizations';
-import { organizationMemberships } from './schema/memberships';
-import { features } from './schema/features';
+import { users, organizations, organizationMemberships, features } from './schema';
 import { hashPassword } from '../common/auth/password';
 import { logger } from '../common/utils/logger';
 

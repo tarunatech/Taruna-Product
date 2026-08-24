@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { opportunityStageEnum } from '../../../../database/schema/opportunities';
+import { opportunityStageEnum } from '../../../../database/schema';
 
 export const createOpportunitySchema = z.object({
   opportunityNumber: z.string().trim().optional(),

@@ -5,11 +5,11 @@ import {
   uuid,
   index,
 } from 'drizzle-orm/pg-core';
-import { organizations } from './organizations';
-import { users } from './users';
+import { organizations } from '../organization/organizations';
+import { users } from '../auth/users';
 import { leads } from './leads';
 import { opportunities } from './opportunities';
-import { customers } from './customers';
+import { customers } from '../sales/customers';
 
 export const followupStatusEnum = ['PENDING', 'COMPLETED', 'CANCELLED'] as const;
 export type FollowupStatus = (typeof followupStatusEnum)[number];

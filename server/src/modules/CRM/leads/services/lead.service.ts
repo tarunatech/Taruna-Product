@@ -7,10 +7,10 @@ import { CreateLeadDto, UpdateLeadDto, ConvertLeadDto, LeadResponseDto } from '.
 import { LeadFilterQuery } from '../types/lead.types';
 import { NotFoundError, BadRequestError } from '../../../../common/errors/HttpErrors';
 import { db } from '../../../../database/db';
-import { customers } from '../../../../database/schema/customers';
-import { contacts } from '../../../../database/schema/contacts';
-import { opportunities } from '../../../../database/schema/opportunities';
-import { leads } from '../../../../database/schema/leads';
+import { customers } from '../../../../database/schema';
+import { contacts } from '../../../../database/schema';
+import { opportunities } from '../../../../database/schema';
+import { leads } from '../../../../database/schema';
 import { eq, and } from 'drizzle-orm';
 
 export class LeadService {

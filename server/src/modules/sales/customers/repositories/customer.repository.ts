@@ -1,6 +1,6 @@
 import { eq, sql, desc, or, ilike, and } from 'drizzle-orm';
 import { db } from '../../../../database/db';
-import { customers, CustomerEntity, NewCustomerEntity } from '../../../../database/schema/customers';
+import { customers, CustomerEntity, NewCustomerEntity } from '../../../../database/schema';
 import { CustomerQueryDto } from '../dto/customer.dto';
 
 export class CustomerRepository {

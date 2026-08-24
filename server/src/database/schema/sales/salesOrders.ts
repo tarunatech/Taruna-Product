@@ -1,8 +1,8 @@
 import { pgTable, uuid, text, timestamp, varchar, doublePrecision, integer, uniqueIndex, index } from 'drizzle-orm/pg-core';
-import { organizations } from './organizations';
+import { organizations } from '../organization/organizations';
 import { customers } from './customers';
 import { quotations } from './quotations';
-import { users } from './users';
+import { users } from '../auth/users';
 
 export const salesOrderStatusEnum = [
   'DRAFT',

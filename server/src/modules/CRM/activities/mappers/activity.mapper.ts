@@ -1,4 +1,4 @@
-import { ActivityEntity } from '../../../../database/schema/activities';
+import { ActivityEntity } from '../../../../database/schema';
 import { ActivityResponseDto } from '../dto/activity.dto';
 
 export class ActivityMapper {

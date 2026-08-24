@@ -4,18 +4,18 @@ import {
   organizations,
   OrganizationEntity,
   NewOrganizationEntity,
-} from '../../../database/schema/organizations';
+} from '../../../database/schema';
 import {
   organizationMemberships,
   OrganizationMembershipEntity,
   NewOrganizationMembershipEntity,
-} from '../../../database/schema/memberships';
-import { roles } from '../../../database/schema/roles';
+} from '../../../database/schema';
+import { roles } from '../../../database/schema';
 import {
   permissions,
   rolePermissions,
   organizationMembershipRoles,
-} from '../../../database/schema/permissions';
+} from '../../../database/schema';
 import { UserOrganizationDto } from '../dto/organization.dto';
 import { PermissionRegistry } from '../../../platform/rbac/permissionRegistry';
 

@@ -1,4 +1,4 @@
-import { CustomerStatus } from '../../../../database/schema/customers';
+import { CustomerStatus } from '../../../../database/schema';
 
 export interface CreateCRMCustomerDto {
   customerCode?: string;

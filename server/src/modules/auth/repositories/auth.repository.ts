@@ -1,7 +1,7 @@
 import { eq, and, isNull } from 'drizzle-orm';
 import { db } from '../../../database/db';
-import { users, UserEntity, NewUserEntity } from '../../../database/schema/users';
-import { sessions, SessionEntity, NewSessionEntity } from '../../../database/schema/sessions';
+import { users, UserEntity, NewUserEntity } from '../../../database/schema';
+import { sessions, SessionEntity, NewSessionEntity } from '../../../database/schema';
 
 export class AuthRepository {
   async findByEmail(email: string): Promise<UserEntity | undefined> {

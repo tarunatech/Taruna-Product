@@ -5,9 +5,9 @@ import {
   PaymentEntity,
   NewPaymentEntity,
   PaymentStatus,
-} from '../../../../database/schema/payments';
-import { invoices, InvoiceEntity, InvoiceStatus } from '../../../../database/schema/invoices';
-import { customers, CustomerEntity } from '../../../../database/schema/customers';
+} from '../../../../database/schema';
+import { invoices, InvoiceEntity, InvoiceStatus } from '../../../../database/schema';
+import { customers, CustomerEntity } from '../../../../database/schema';
 import { PaymentQueryDto } from '../dto/payment.dto';
 
 export interface PaymentWithRelationsRow {

@@ -1,4 +1,4 @@
-import { FollowupEntity } from '../../../../database/schema/followups';
+import { FollowupEntity } from '../../../../database/schema';
 import { FollowupResponseDto } from '../dto/followup.dto';
 
 export class FollowupMapper {

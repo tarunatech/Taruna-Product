@@ -1,7 +1,7 @@
 import { db } from '../../../../database/db';
-import { leads } from '../../../../database/schema/leads';
-import { opportunities } from '../../../../database/schema/opportunities';
-import { followups } from '../../../../database/schema/followups';
+import { leads } from '../../../../database/schema';
+import { opportunities } from '../../../../database/schema';
+import { followups } from '../../../../database/schema';
 import { eq, and, count, sum } from 'drizzle-orm';
 import { CRMDashboardMetrics } from '../types/crmDashboard.types';
 

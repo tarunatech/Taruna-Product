@@ -1,5 +1,5 @@
 import { pgTable, text, timestamp, uuid, index, uniqueIndex } from 'drizzle-orm/pg-core';
-import { users } from './users';
+import { users } from '../auth/users';
 import { organizations } from './organizations';
 
 export const membershipStatusEnum = ['ACTIVE', 'INVITED', 'SUSPENDED'] as const;

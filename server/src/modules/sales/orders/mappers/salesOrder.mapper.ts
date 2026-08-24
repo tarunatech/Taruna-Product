@@ -1,6 +1,6 @@
-import { SalesOrderEntity, SalesOrderItemEntity } from '../../../../database/schema/salesOrders';
-import { CustomerEntity } from '../../../../database/schema/customers';
-import { QuotationEntity } from '../../../../database/schema/quotations';
+import { SalesOrderEntity, SalesOrderItemEntity } from '../../../../database/schema';
+import { CustomerEntity } from '../../../../database/schema';
+import { QuotationEntity } from '../../../../database/schema';
 import {
   SalesOrderResponseDto,
   SalesOrderListResponseDto,

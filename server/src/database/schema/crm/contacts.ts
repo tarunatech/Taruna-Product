@@ -5,10 +5,9 @@ import {
   uuid,
   boolean,
   index,
-  uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { organizations } from './organizations';
-import { customers } from './customers';
+import { organizations } from '../organization/organizations';
+import { customers } from '../sales/customers';
 
 export const contacts = pgTable(
   'contacts',
