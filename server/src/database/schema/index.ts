@@ -4,3 +4,4 @@ export * from './rbac';
 export * from './features';
 export * from './sales';
 export * from './crm';
+export * from './inventory';
