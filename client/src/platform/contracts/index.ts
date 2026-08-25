@@ -81,3 +81,5 @@ export interface OrganizationContext {
   roleName: string;
   permissions: string[];
 }
+
+export * from './modules.types';

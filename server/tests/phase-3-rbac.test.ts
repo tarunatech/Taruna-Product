@@ -349,7 +349,7 @@ describe('Phase 3 — RBAC & Permission System Tests', () => {
       const { OrganizationRepository } = await import(
         '../src/modules/organization/repositories/organization.repository'
       );
-      const { organizationMemberships } = await import('../src/database/schema/memberships');
+      const { organizationMemberships } = await import('../src/database/schema/organization/memberships');
       const { db } = await import('../src/database/db');
 
       const [memberB] = await db

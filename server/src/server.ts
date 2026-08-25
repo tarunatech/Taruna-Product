@@ -3,11 +3,15 @@ import { createApp } from './app';
 import { config } from './config';
 import { logger } from './common/utils/logger';
 import { checkDatabaseConnection, closeDatabasePool } from './database/db';
+import {
+  bootstrapPlatformModules,
+  shutdownPlatformModules,
+} from './platform/modules/bootstrap/moduleBootstrap';
 
 export const startServer = async (): Promise<Server> => {
   const app = createApp();
 
-  // Perform initial database connectivity check at startup
+  // 1. Perform initial database connectivity check at startup
   const dbHealth = await checkDatabaseConnection();
   if (dbHealth.ok) {
     logger.info(`✅ PostgreSQL connected successfully (latency: ${dbHealth.latencyMs}ms)`);
@@ -15,6 +19,10 @@ export const startServer = async (): Promise<Server> => {
     logger.warn(`⚠️ PostgreSQL connection check failed on startup: ${dbHealth.error}`);
   }
 
+  // 2. Initialize Platform Modules in topological dependency order
+  await bootstrapPlatformModules();
+
+  // 3. Start HTTP server
   const server = app.listen(config.app.port, () => {
     logger.info(`🚀 ${config.app.name} v${config.app.version} running in [${config.app.env}] on port ${config.app.port}`);
     logger.info(`📡 API Base URL: http://localhost:${config.app.port}${config.app.apiPrefix}`);
@@ -40,11 +48,15 @@ export const startServer = async (): Promise<Server> => {
       }
 
       try {
+        // Shutdown modules in reverse dependency order
+        await shutdownPlatformModules();
+
+        // Teardown database pool
         await closeDatabasePool();
         logger.info('Graceful shutdown completed successfully.');
         process.exit(0);
-      } catch (dbErr: any) {
-        logger.error('Error during database pool teardown:', { error: dbErr?.message });
+      } catch (shutdownErr: any) {
+        logger.error('Error during platform shutdown teardown:', { error: shutdownErr?.message });
         process.exit(1);
       }
     });

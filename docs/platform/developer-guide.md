@@ -15,19 +15,69 @@ This guide is the authoritative reference for engineers developing business modu
 ## 1. How does a developer create a module?
 
 1. Create a directory under `server/src/modules/<module-name>/`.
-2. Follow the standard folder layout:
+2. Follow the standard domain folder layout:
    ```
    server/src/modules/sales/
-   ├── manifest.json
-   ├── domain/
-   ├── application/
-   ├── infrastructure/
-   ├── presentation/
-   ├── permissions/
-   ├── events/
-   └── index.ts
+   ├── module.ts                  # Platform Module Contract implementation
+   ├── manifest.json              # Module metadata, dependencies, navigation
+   ├── domain/                    # Entities, types, value objects
+   ├── application/               # Services, DTOs, use cases
+   ├── infrastructure/            # Drizzle ORM schemas & repositories
+   ├── presentation/              # Controllers, routes, validators
+   ├── permissions/               # RBAC permission declarations
+   ├── events/                    # Domain event publishers & subscribers
+   └── index.ts                   # Public exports
    ```
-3. Create `manifest.json` with module metadata (name, version, dependencies, permissions, navigation).
+3. Implement `module.ts` conforming to the `PlatformModule` contract:
+
+```typescript
+import { PlatformModule, ModuleContext, ModuleRouteContext } from '@/platform/modules';
+import { salesRouter } from './presentation/routes/sales.routes';
+
+export const salesModule: PlatformModule = {
+  id: 'sales',
+  name: 'Sales Management',
+  version: '1.0.0',
+  description: 'Quotations, Sales Orders, Pricing Rules, and Invoicing Triggers',
+  dependencies: ['crm'], // Dependencies initialize before Sales
+
+  // Granular RBAC Permissions contributed to Platform Catalog
+  permissions: [
+    {
+      key: 'sales.order.view',
+      name: 'View Sales Orders',
+      description: 'Allows viewing quotations and sales orders',
+      group: 'Sales Orders',
+      module: 'sales',
+    },
+    {
+      key: 'sales.order.create',
+      name: 'Create Sales Order',
+      description: 'Allows drafting sales orders',
+      group: 'Sales Orders',
+      module: 'sales',
+    },
+  ],
+
+  // Module Initialization Hook (Topological Order)
+  async initialize(context: ModuleContext) {
+    context.logger.info('Sales module initialized successfully.');
+  },
+
+  // Module Shutdown Hook (Reverse Topological Order)
+  async shutdown(context: ModuleContext) {
+    context.logger.info('Sales module shutdown complete.');
+  },
+
+  // Route Registration Hook (Isolated Namespace: /api/v1/sales/*)
+  registerRoutes({ router }: ModuleRouteContext) {
+    router.use('/', salesRouter);
+  },
+};
+
+export default salesModule;
+```
+
 4. Create the corresponding frontend slice in `client/src/features/<module-name>/`.
 
 ---
@@ -184,16 +234,16 @@ Declare navigation links in `manifest.json`. The Platform Shell automatically re
 
 ## 7. How does a module publish events?
 
-Inject `EventBus` into your service and publish typed events:
+Inject `IEventBus` into your service (or obtain via `ModuleContext.eventBus`) and publish strongly-typed, tenant-scoped events:
 
 ```typescript
-await this.eventBus.publish({
-  event: 'sales.order.created',
+await context.eventBus.publish({
+  eventName: 'sales.order.created',
   version: 1,
   organizationId: context.organizationId,
-  actorId: context.userId,
-  idempotencyKey: `sales_order_${order.id}`,
-  data: {
+  actor: { userId: context.userId },
+  correlationId: req.id,
+  payload: {
     orderId: order.id,
     orderNumber: order.orderNumber,
     totalAmount: order.totalAmount,
@@ -201,20 +251,38 @@ await this.eventBus.publish({
 });
 ```
 
+Events are validated for strict `<module>.<entity>.<action>` naming and deep-frozen to guarantee immutability.
+
 ---
 
 ## 8. How does a module subscribe to events?
 
-Register subscribers in your module's `events/subscribers/` directory:
+Subscribe during `initialize(context)` in your `module.ts`:
 
 ```typescript
-export const registerSalesSubscribers = (eventBus: EventBus) => {
-  eventBus.subscribe('crm.lead.converted', async (envelope) => {
-    const { organizationId, data } = envelope;
-    // Handle auto-creating draft quotation for converted lead
-  });
+export const salesModule: PlatformModule = {
+  id: 'sales',
+  name: 'Sales Management',
+  version: '1.0.0',
+
+  initialize(context: ModuleContext) {
+    context.eventBus.subscribe(
+      'crm.lead.converted',
+      async (event) => {
+        const { organizationId, payload, correlationId } = event;
+        context.logger.info(`Creating draft quotation for lead ${payload.leadId}`, {
+          organizationId,
+          correlationId,
+        });
+        // Handle auto-creating draft quotation for converted lead
+      },
+      { moduleId: 'sales' }
+    );
+  },
 };
 ```
+
+Tagging the subscription with `{ moduleId: 'sales' }` ensures the platform automatically disposes the subscription when the module shuts down.
 
 ---
 
@@ -366,3 +434,30 @@ export { router as itemRoutes };
 | 8. NEVER modify Platform core files to implement a domain-specific feature.   |
 +-------------------------------------------------------------------------------+
 ```
+
+---
+
+## 15. How does the Frontend separate the Public Website from the Authenticated Application?
+
+The client application separates public marketing visitors from authenticated ERP users via layout and route boundaries:
+
+```
+Public Website (/, /platform, /solutions, /industries, /pricing, /resources, /contact)
+      ↓
+Authentication (/login, /register)
+      ↓
+Authenticated Application (/dashboard, /features, /settings, /app/*)
+```
+
+1. **Public Website (`client/src/public-site/`):**
+   - Wrapped inside `<PublicLayout>`, rendering `<PublicNavbar>` and `<PublicFooter>`.
+   - Accessible without an active session or authentication token.
+   - Does not execute authenticated backend API requests (uses static marketing mockups).
+   - "Get Started" and "Login" action links navigate directly to `/register` and `/login`.
+2. **Authentication Flow:**
+   - Routes `/login` and `/register` are guarded by `<PublicOnlyRoute>`.
+   - If an already-authenticated user navigates to `/login`, they are automatically redirected to `/dashboard`.
+3. **Authenticated ERP Shell (`client/src/components/layout/MainLayout.tsx`):**
+   - Protected by `<ProtectedRoute>`, which validates in-memory JWT tokens and restores sessions silently via HttpOnly refresh cookies.
+   - If an unauthenticated user attempts to access `/dashboard` or `/features`, they are redirected to `/login`.
+

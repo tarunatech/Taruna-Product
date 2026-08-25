@@ -5,3 +5,4 @@ export * from './features';
 export * from './sales';
 export * from './crm';
 export * from './inventory';
+export * from './platform';

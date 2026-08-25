@@ -7,6 +7,16 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 import { featureRoutes } from '@/features/[feature-name]/routes';
 import { StatsCard } from '@/components/widgets/StatsCard';
 
+// Public Marketing Site
+import { PublicLayout } from '@/public-site/layouts/PublicLayout';
+import { LandingPage } from '@/public-site/pages/LandingPage';
+import { PlatformPage } from '@/public-site/pages/PlatformPage';
+import { SolutionsPage } from '@/public-site/pages/SolutionsPage';
+import { IndustriesPage } from '@/public-site/pages/IndustriesPage';
+import { PricingPage } from '@/public-site/pages/PricingPage';
+import { ResourcesPage } from '@/public-site/pages/ResourcesPage';
+import { ContactPage } from '@/public-site/pages/ContactPage';
+
 // Protected Route Guard (In-memory token + HttpOnly session check)
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { status, isAuthenticated } = useAuth();
@@ -90,6 +100,43 @@ const DashboardHome: React.FC = () => {
 };
 
 export const router = createBrowserRouter([
+  // Public Marketing Website Routes
+  {
+    path: '/',
+    element: <PublicLayout />,
+    children: [
+      {
+        index: true,
+        element: <LandingPage />,
+      },
+      {
+        path: 'platform',
+        element: <PlatformPage />,
+      },
+      {
+        path: 'solutions',
+        element: <SolutionsPage />,
+      },
+      {
+        path: 'industries',
+        element: <IndustriesPage />,
+      },
+      {
+        path: 'pricing',
+        element: <PricingPage />,
+      },
+      {
+        path: 'resources',
+        element: <ResourcesPage />,
+      },
+      {
+        path: 'contact',
+        element: <ContactPage />,
+      },
+    ],
+  },
+
+  // Authentication Routes
   {
     path: '/login',
     element: (
@@ -106,8 +153,35 @@ export const router = createBrowserRouter([
       </PublicOnlyRoute>
     ),
   },
+
+  // Authenticated ERP Application Shell (Direct Routes)
   {
-    path: '/',
+    element: (
+      <ProtectedRoute>
+        <MainLayout />
+      </ProtectedRoute>
+    ),
+    children: [
+      {
+        path: 'dashboard',
+        element: <DashboardHome />,
+      },
+      ...featureRoutes,
+      {
+        path: 'settings',
+        element: (
+          <div>
+            <h1 style={{ fontSize: '1.75rem', fontWeight: 700 }}>System Settings</h1>
+            <p style={{ color: 'var(--text-secondary)', marginTop: '0.5rem' }}>Configure ERP preferences and role permissions.</p>
+          </div>
+        ),
+      },
+    ],
+  },
+
+  // Authenticated ERP Application Shell (/app/* Prefix Alias)
+  {
+    path: '/app',
     element: (
       <ProtectedRoute>
         <MainLayout />
@@ -134,9 +208,11 @@ export const router = createBrowserRouter([
       },
     ],
   },
+
+  // Fallback Catch-all
   {
     path: '*',
-    element: <Navigate to="/login" replace />,
+    element: <Navigate to="/" replace />,
   },
 ]);
 

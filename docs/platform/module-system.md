@@ -1,260 +1,203 @@
-# Module Architecture & Manifest Specification
+# Module Architecture & Lifecycle Specification
 
-**Date:** 2026-08-20  
-**Status:** Approved Architecture Contract  
-**Target:** Business Module Developers (CRM, Sales, Purchase, Inventory, Accounting, HR, etc.)
-
----
-
-## 1. Standard Module Architecture
-
-To allow multiple developers to build business modules simultaneously without conflicts, every module must follow a uniform, domain-driven structure.
-
-```
-server/src/modules/[module-name]/
-├── manifest.json              # Module metadata, dependencies, and permissions
-├── domain/                    # Pure business entities, domain types, value objects
-│   ├── entities/              # Entity interfaces (e.g. Order, Quotation)
-│   └── types/                 # Domain-specific enums, state definitions
-├── application/               # Application orchestration and business use cases
-│   ├── services/              # Business services (e.g. OrderCalculationService)
-│   ├── dto/                   # Data Transfer Objects (inputs/outputs)
-│   ├── mappers/               # Entity <-> DTO converters
-│   └── use-cases/             # Complex transactional workflows
-├── infrastructure/            # Data access and external integrations
-│   ├── database/              # Drizzle ORM schemas and relations for this module
-│   │   ├── schema.ts          # Table definitions with organization_id
-│   │   └── relations.ts       # Foreign key and relational joins
-│   └── repositories/          # Drizzle query implementations (tenant-scoped)
-├── presentation/              # External interfaces (HTTP, Webhooks)
-│   ├── controllers/           # Express request handlers
-│   ├── routes/                # Express router declarations
-│   ├── validators/            # Zod validation schemas
-│   └── middleware/            # Module-specific middleware (if any)
-├── permissions/               # Permission declarations contributed by this module
-│   └── permissions.ts         # Array of permission keys & descriptions
-├── events/                    # Event publishers and event subscribers
-│   ├── publishers/            # Typed event dispatchers
-│   └── subscribers/           # Event listeners subscribing to other modules
-├── migrations/                # Drizzle migration files specific to this module
-└── index.ts                   # Public API & entry point for the module
-```
+**Date:** 2026-08-24  
+**Status:** Approved Platform Architecture (Phase 4A Completed)  
+**Milestone:** Phase 4A — Module Registry & Lifecycle System  
+**Target:** Business Module Developers (CRM, Sales, Purchase, Inventory, Accounting, HR, POS, etc.)
 
 ---
 
-## 2. Layer Responsibilities & Contracts
+## 1. What is a Module?
 
-| Layer | Responsibility | Allowed Dependencies | Prohibited Actions |
-| :--- | :--- | :--- | :--- |
-| **Domain** | Core business rules, invariants, validation logic, entity definitions. | None (pure TypeScript). | No database calls, no HTTP calls, no framework dependencies. |
-| **Application** | Orchestrating use cases, invoking repositories, emitting domain events, calculating business totals. | Domain layer, Platform service contracts (Events, Audit, Files, Notifs). | No direct HTTP `req`/`res` manipulation. |
-| **Infrastructure** | Drizzle ORM table definitions, SQL queries, database transactions. | Drizzle ORM, Domain layer, Database pool. | Must NEVER query tables without `organization_id` tenant scoping. |
-| **Presentation** | Parsing HTTP requests, running Zod validation, mapping responses using `ApiResponse`. | Application layer, Presentation validators, Express types. | No direct SQL queries in controllers. |
-| **Permissions** | Declaring granular permission strings contributed to the Platform. | Platform Permission Types. | No runtime mutating of system permissions. |
-| **Events** | Publishing domain events and handling subscribed events. | Platform Event Bus contract, Application layer. | No cross-module direct imports. |
+A **Module** is a first-class business or platform capability in TarunaERP (such as `crm`, `sales`, `inventory`, `purchase`, `accounting`, `hr`, `pos`). Each module encapsulates its domain models, application logic, database schemas, API routes, RBAC permissions, and lifecycle hooks behind a standard Platform Contract.
+
+Modules are registered with the central `ModuleRegistry` during application startup, allowing TarunaERP to resolve inter-module dependencies deterministically, manage lifecycle transitions, isolate routing namespaces, and register security permissions without modifying core platform code.
 
 ---
 
-## 3. Module Manifest Specification
+## 2. Module Contract (`PlatformModule`)
 
-Every module MUST include a `manifest.json` (or `manifest.ts`) in its root directory. The Platform uses this manifest for discovery, validation, dependency checking, and capability registration.
-
-### 3.1. Manifest Schema Definition
+Every module implements the strongly-typed `PlatformModule` contract (`server/src/platform/modules/contracts/module.types.ts`):
 
 ```typescript
-export interface ModuleManifest {
-  /** Unique snake_case or kebab-case identifier (e.g. "sales", "crm", "inventory") */
+export interface PlatformModule {
+  /** Unique, stable, lowercase machine-readable module identifier (e.g. "crm", "sales") */
+  id: string;
+
+  /** Human-readable module name */
   name: string;
 
-  /** Human-readable module name for UI displays */
-  displayName: string;
-
-  /** Semantic version string (SemVer, e.g. "1.0.0") */
+  /** Semantic version string */
   version: string;
 
-  /** Module classification */
-  type: 'core' | 'module' | 'plugin' | 'industry-pack';
+  /** Brief description */
+  description?: string;
 
-  /** Short description of the business capability */
-  description: string;
+  /** Module dependencies required to initialize before this module */
+  dependencies?: string[];
 
-  /** Module author or development team */
-  author: string;
+  /** RBAC permission definitions contributed by this module */
+  permissions?: PermissionDefinition[];
 
-  /** List of module dependencies required before this module can activate */
-  dependencies: string[];
+  /** Lifecycle hook invoked during startup in topological order */
+  initialize?(context: ModuleContext): Promise<void> | void;
 
-  /** Compatibility constraints */
-  compatibility: {
-    platformVersion: string; // e.g. "^1.0.0"
-    nodeVersion?: string;
-  };
+  /** Lifecycle hook invoked during graceful shutdown in reverse order */
+  shutdown?(context: ModuleContext): Promise<void> | void;
 
-  /** Declared permission strings contributed to the RBAC registry */
-  permissions: Array<{
-    key: string;            // e.g. "sales.order.create"
-    name: string;           // e.g. "Create Sales Orders"
-    description: string;    // e.g. "Allows creating quotations and sales orders"
-    group: string;          // e.g. "Sales Orders"
-  }>;
+  /** Express route registration hook for isolated module endpoints */
+  registerRoutes?(context: ModuleRouteContext): void;
 
-  /** Declared navigation items for the frontend sidebar */
-  navigation?: Array<{
-    id: string;
-    label: string;
-    path: string;
-    icon: string;
-    permission?: string;
-    order?: number;
-    children?: Array<{
-      id: string;
-      label: string;
-      path: string;
-      permission?: string;
-    }>;
-  }>;
-
-  /** Declared settings schemas contributed by this module */
-  settings?: Array<{
-    key: string;
-    type: 'string' | 'number' | 'boolean' | 'select' | 'json';
-    label: string;
-    defaultValue: any;
-    options?: Array<{ label: string; value: any }>;
-  }>;
-
-  /** Declared domain events published by this module */
-  publishedEvents?: string[];
-
-  /** Declared domain events subscribed to by this module */
-  subscribedEvents?: string[];
+  /** Optional pre-configured Express router */
+  router?: Router;
 }
 ```
 
-### 3.2. Concrete Manifest Example (`sales/manifest.json`)
-
-```json
-{
-  "name": "sales",
-  "displayName": "Sales Management",
-  "version": "1.0.0",
-  "type": "module",
-  "description": "Quotations, Sales Orders, Pricing rules, and Invoicing triggers",
-  "author": "Sales Domain Team",
-  "dependencies": ["crm", "inventory"],
-  "compatibility": {
-    "platformVersion": ">=1.0.0"
-  },
-  "permissions": [
-    {
-      "key": "sales.order.view",
-      "name": "View Sales Orders",
-      "description": "View sales orders and quotation details",
-      "group": "Sales Orders"
-    },
-    {
-      "key": "sales.order.create",
-      "name": "Create Sales Order",
-      "description": "Create new sales quotations and orders",
-      "group": "Sales Orders"
-    },
-    {
-      "key": "sales.order.approve",
-      "name": "Approve Sales Order",
-      "description": "Approve sales orders over specified credit limits",
-      "group": "Sales Orders"
-    },
-    {
-      "key": "sales.order.delete",
-      "name": "Delete Sales Order",
-      "description": "Cancel or delete sales orders",
-      "group": "Sales Orders"
-    }
-  ],
-  "navigation": [
-    {
-      "id": "sales-menu",
-      "label": "Sales",
-      "path": "/sales",
-      "icon": "shopping-cart",
-      "permission": "sales.order.view",
-      "order": 20,
-      "children": [
-        {
-          "id": "sales-orders",
-          "label": "Orders",
-          "path": "/sales/orders",
-          "permission": "sales.order.view"
-        },
-        {
-          "id": "sales-quotations",
-          "label": "Quotations",
-          "path": "/sales/quotations",
-          "permission": "sales.order.view"
-        }
-      ]
-    }
-  ],
-  "settings": [
-    {
-      "key": "sales.default_payment_terms_days",
-      "type": "number",
-      "label": "Default Payment Terms (Days)",
-      "defaultValue": 30
-    },
-    {
-      "key": "sales.require_manager_approval_over",
-      "type": "number",
-      "label": "Require Manager Approval For Orders Over",
-      "defaultValue": 10000
-    }
-  ],
-  "publishedEvents": [
-    "sales.quotation.created",
-    "sales.quotation.approved",
-    "sales.order.created",
-    "sales.order.approved",
-    "sales.order.cancelled"
-  ],
-  "subscribedEvents": [
-    "crm.lead.converted",
-    "inventory.stock.updated"
-  ]
-}
-```
+### 2.1 Module ID Rules
+- Must match `/^[a-z][a-z0-9_-]*$/` (lowercase, alphanumeric, underscores/dashes).
+- Must be stable and machine-readable (e.g. `crm`, `sales`, `inventory`, `purchase`, `pos`).
+- Never use display names (e.g. `"Sales Management"` is invalid, use `"sales"`).
 
 ---
 
-## 4. Supported Module Types
+## 3. Module Context (`ModuleContext`)
 
-1. **`core`**: Foundational business infrastructure modules provided out-of-the-box (e.g. Base Settings, Master Data). Cannot be disabled.
-2. **`module`**: Standard domain modules (CRM, Sales, Purchase, Inventory, Accounting, HR). Can be enabled/disabled per tenant.
-3. **`plugin`**: Optional third-party or internal add-on extensions (e.g. Stripe Payment Gateway, WhatsApp Messaging Integration).
-4. **`industry-pack`**: Vertical configuration packs bundle-tailored for specific industries (e.g. `retail-pos-pack`, `healthcare-clinic-pack`, `manufacturing-discrete-pack`).
-
----
-
-## 5. Module Entry Point (`index.ts`)
-
-Every module must export a uniform interface from `index.ts`:
+Modules receive a controlled dependency injection container (`ModuleContext`) during lifecycle events:
 
 ```typescript
-import { Router } from 'express';
-import manifest from './manifest.json';
-import { salesRoutes } from './presentation/routes/sales.routes';
-import { registerSalesEventSubscribers } from './events/subscribers';
+export interface ModuleContext {
+  /** Platform structured logger */
+  logger: typeof logger;
 
-export interface ModuleExport {
-  manifest: typeof manifest;
-  router: Router;
-  initializeSubscribers?: (eventBus: any) => void;
+  /** PostgreSQL Drizzle ORM instance */
+  database: typeof db;
+
+  /** Platform Permission Registry */
+  permissionRegistry: {
+    register: (defs: PermissionDefinition[]) => void;
+    getRegistered: () => PermissionDefinition[];
+    has: (key: string) => boolean;
+  };
+
+  /** Centralized validated configuration */
+  config: typeof config;
+
+  /** Read-only inspection of module registry */
+  moduleRegistry: IModuleRegistry;
 }
-
-export const SalesModule: ModuleExport = {
-  manifest,
-  router: salesRoutes,
-  initializeSubscribers: (eventBus) => registerSalesEventSubscribers(eventBus),
-};
-
-export default SalesModule;
 ```
+
+---
+
+## 4. Module Lifecycle & State Machine
+
+```
+Application Startup:
+  DISCOVER -> REGISTER -> VALIDATE -> RESOLVE DEPENDENCIES -> INITIALIZE -> READY
+
+Application Shutdown:
+  READY -> SHUTTING_DOWN -> shutdown() -> STOPPED
+
+Initialization Error:
+  INITIALIZING -> FAILED
+```
+
+### Lifecycle States (`ModuleLifecycleState`)
+- `REGISTERED`: Module has passed validation and is added to the in-memory registry.
+- `INITIALIZING`: Dependency resolution succeeded; module permissions and routes are being registered, and `initialize(context)` is running.
+- `READY`: Module initialization completed successfully and is ready to accept requests.
+- `FAILED`: Initialization threw an error. Halts application startup and prevents server from entering ready state.
+- `SHUTTING_DOWN`: Graceful shutdown initiated; executing `shutdown(context)`.
+- `STOPPED`: Module has completed shutdown and released all resources.
+
+---
+
+## 5. Topological Dependency Resolution
+
+Modules can declare dependencies on other modules via `dependencies: ['module_id']`.
+
+```
+Example Dependency Graph:
+      crm
+       │
+       ▼
+     sales
+       │
+       ▼
+  manufacturing
+```
+
+1. **Deterministic Ordering:** Resolved using Kahn's algorithm (`DependencyResolver.resolveInitializationOrder`). Dependencies always initialize before dependents.
+2. **Missing Dependencies:** If `sales` requires `crm`, but `crm` is not registered, startup throws `ModuleDependencyError` with a clear explanation.
+3. **Circular Dependencies:** Cycles (e.g. `A -> B -> C -> A`) are detected before initialization, throwing `ModuleCircularDependencyError` with the exact path (`Circular module dependency detected: a -> b -> c -> a`).
+4. **Shutdown Order:** Modules are shut down in reverse topological order (dependents shut down before dependencies).
+
+---
+
+## 6. Route Registration & Namespace Isolation
+
+Modules own their isolated routing namespace:
+- A module with ID `crm` mounts routes under `/api/v1/crm/*`.
+- A module with ID `sales` mounts routes under `/api/v1/sales/*`.
+- Modules register routes either by exporting an Express `router` or implementing `registerRoutes({ router, prefix })`.
+- Dynamic route registration occurs automatically during module lifecycle initialization.
+
+---
+
+## 7. Permission Registry Integration
+
+The `ModuleRegistry` coordinates with the existing Platform `PermissionRegistry` (`server/src/platform/rbac/permissionRegistry.ts`):
+- Modules declare permissions in `permissions: [...]` or call `context.permissionRegistry.register(...)` inside `initialize()`.
+- The existing `PermissionRegistry` remains the canonical single source of truth for authorization checks (`requirePermission`) and database synchronization (`PermissionRegistry.syncToDatabase()`).
+- Permissions follow standard dot notation: `<module>.<resource>.<action>` (e.g. `sales.order.create`, `crm.lead.convert`).
+
+---
+
+## 8. Application Startup & Graceful Shutdown Sequence
+
+```
+1. Configuration Loaded & Validated (Zod)
+2. Database Connectivity Verified (PostgreSQL Pool)
+3. Module Discovery & Registration
+4. Module Contract Validation
+5. Topological Dependency Resolution
+6. Module Permission Registration
+7. Module Route Registration
+8. Module initialize(context) execution
+9. Modules marked READY
+10. HTTP Server Listen on Port
+```
+
+```
+Graceful Teardown (SIGTERM / SIGINT):
+1. Stop accepting new HTTP requests (server.close())
+2. Module shutdown(context) in REVERSE dependency order
+3. Modules marked STOPPED
+4. Close Database Pool (pool.end())
+5. Process exit(0)
+```
+
+---
+
+## 9. Failure Strategy
+
+- All registered platform modules are required during startup.
+- If any module fails `initialize()`, it is marked `FAILED` and `ModuleInitializationError` is thrown.
+- The HTTP server will **not** start or report ready if any module fails initialization.
+- If a module throws during `shutdown()`, the error is logged and the registry safely proceeds with shutting down the remaining modules.
+
+---
+
+## 10. Architectural Distinctions
+
+### 10.1 Module vs Feature
+- **Module:** Major business capability (e.g. `crm`, `sales`, `inventory`, `accounting`).
+- **Feature:** Granular sub-capability inside a module (e.g. `quotations`, `orders`, `invoices` within `sales`). Features are not standalone platform modules.
+
+### 10.2 Module vs Plugin
+- **Module:** First-class core capability compiled into the TarunaERP codebase.
+- **Plugin:** Optional externally installable extension (future capability).
+
+### 10.3 Module vs Organization Enablement
+- Phase 4A Module Registry is an **application-level runtime registry** (which modules are available in the server runtime).
+- Organization-level feature flags / module licensing (enabling a module for Organization A vs Organization B) is managed at the tenant layer and does not alter server-level module registration.
