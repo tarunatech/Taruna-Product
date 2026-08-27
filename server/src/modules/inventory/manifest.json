@@ -1,0 +1,36 @@
+{
+  "id": "inventory",
+  "name": "Inventory Management",
+  "version": "1.0.0",
+  "description": "Multi-warehouse stock tracking, product catalog, category hierarchy, inter-warehouse transfers, and physical stock adjustments.",
+  "category": "operations",
+  "author": "Taruna Technologies",
+  "entrypoint": "src/modules/inventory/index.ts",
+  "routes": {
+    "base": "/api/v1/inventory"
+  },
+  "permissions": [
+    "inventory.category.view",
+    "inventory.category.create",
+    "inventory.category.edit",
+    "inventory.category.delete",
+    "inventory.warehouse.view",
+    "inventory.warehouse.create",
+    "inventory.warehouse.edit",
+    "inventory.warehouse.delete",
+    "inventory.product.view",
+    "inventory.product.create",
+    "inventory.product.edit",
+    "inventory.product.delete",
+    "inventory.stock.view",
+    "inventory.transfer.view",
+    "inventory.transfer.create",
+    "inventory.transfer.complete",
+    "inventory.transfer.cancel",
+    "inventory.adjustment.view",
+    "inventory.adjustment.create",
+    "inventory.adjustment.apply",
+    "inventory.adjustment.cancel"
+  ],
+  "dependencies": []
+}
