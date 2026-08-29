@@ -5,6 +5,7 @@ import { roleRoutes, memberRoutes, permissionRoutes, meRoutes } from '../modules
 import { featureRoutes } from '../modules/[feature-name]';
 import { salesRouter } from '../modules/sales';
 import { crmRouter } from '../modules/CRM';
+import { purchaseRouter } from '../modules/purchase';
 import { platformModuleRoutes } from '../platform/modules/routes/platformModules.routes';
 import { platformServiceRoutes } from '../platform/services/routes';
 import { platformModuleRegistry } from '../platform/modules/registry/moduleRegistry';
@@ -27,8 +28,10 @@ router.use('/features', featureRoutes);
 // Domain & Modular Route Mounts
 router.use('/sales', salesRouter);
 router.use('/crm', crmRouter);
+router.use('/purchase', purchaseRouter);
 
 // Dynamic Module Registry Route Mount (Mounts any modules registered via Platform Module System)
 router.use(platformModuleRegistry.getRouter());
 
 export { router as v1Router };
+
