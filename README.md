@@ -130,6 +130,8 @@ For detailed conventions, read [ARCHITECTURE.md](file:///e:/Codes/TarunaERP/ARCH
 
 ## 📜 Available Documentation
 
+- 📕 [PROJECT_DOCUMENTATION.md](file:///e:/Codes/TarunaERP/docs/PROJECT_DOCUMENTATION.md) - **Master Platform & System Workflow Documentation (Complete Guide)**.
 - 📘 [ARCHITECTURE.md](file:///e:/Codes/TarunaERP/ARCHITECTURE.md) - Architecture design principles and code patterns.
 - 📙 [API_DOCUMENTATION.md](file:///e:/Codes/TarunaERP/API_DOCUMENTATION.md) - API endpoints and response structure.
 - 📗 [DATABASE_SETUP.md](file:///e:/Codes/TarunaERP/DATABASE_SETUP.md) - Drizzle ORM setup, schema definitions, and migration guidelines.
+- 📓 [docs/platform/](file:///e:/Codes/TarunaERP/docs/platform/) - Deep-dive platform architectural specifications (Module System, Event Bus, RBAC, Multi-Tenancy).

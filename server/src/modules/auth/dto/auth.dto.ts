@@ -1,18 +1,27 @@
-import { z } from 'zod';
-import { registerSchema, loginSchema } from '../validators/auth.validator';
+import { RegisterInput, LoginInput, ChangePasswordInput } from '../validators/auth.validator';
 
-export type RegisterDto = z.infer<typeof registerSchema>;
-export type LoginDto = z.infer<typeof loginSchema>;
+export type RegisterDto = RegisterInput;
+export type LoginDto = LoginInput;
+export type ChangePasswordDto = ChangePasswordInput;
 
 export interface UserResponseDto {
   id: string;
-  name: string;
   email: string;
-  role: 'ADMIN' | 'MANAGER' | 'USER';
-  createdAt: Date;
+  firstName: string;
+  lastName: string;
+  status: string;
+  emailVerifiedAt?: Date | string | null;
+  lastLoginAt?: Date | string | null;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+  // Backward compatibility alias
+  name?: string;
+  role?: string;
 }
 
 export interface AuthResponseDto {
   user: UserResponseDto;
-  token: string;
+  accessToken: string;
+  // Backward compatibility alias
+  token?: string;
 }

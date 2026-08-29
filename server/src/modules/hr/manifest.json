@@ -1,0 +1,212 @@
+{
+  "name": "hr",
+  "displayName": "Human Resources",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Comprehensive HR management module for employees, departments, attendance, leave, and expenses.",
+  "author": "TarunaTech",
+  "dependencies": ["platform"],
+  "compatibility": {
+    "platformVersion": ">=1.0.0"
+  },
+  "navigation": [
+    {
+      "id": "hr-root",
+      "module": "hr",
+      "label": "HR",
+      "path": "/hr",
+      "icon": "users",
+      "permission": "hr.employee.view",
+      "order": 60,
+      "section": "OPERATIONS",
+      "children": [
+        {
+          "id": "hr-employees",
+          "label": "Employees",
+          "path": "/hr/employees",
+          "permission": "hr.employee.view",
+          "order": 1
+        },
+        {
+          "id": "hr-departments",
+          "label": "Departments",
+          "path": "/hr/departments",
+          "permission": "hr.department.view",
+          "order": 2
+        },
+        {
+          "id": "hr-attendance",
+          "label": "Attendance",
+          "path": "/hr/attendance",
+          "permission": "hr.attendance.view",
+          "order": 3
+        },
+        {
+          "id": "hr-leave",
+          "label": "Leave",
+          "path": "/hr/leave",
+          "permission": "hr.leave.view",
+          "order": 4
+        },
+        {
+          "id": "hr-expenses",
+          "label": "Expenses",
+          "path": "/hr/expenses",
+          "permission": "hr.expense.view",
+          "order": 5
+        }
+      ]
+    }
+  ],
+  "permissions": [
+    {
+      "key": "hr.employee.view",
+      "name": "View Employees",
+      "description": "Allows viewing employee directory and profiles",
+      "group": "Employees",
+      "module": "hr"
+    },
+    {
+      "key": "hr.employee.create",
+      "name": "Create Employee",
+      "description": "Allows creating new employee records",
+      "group": "Employees",
+      "module": "hr"
+    },
+    {
+      "key": "hr.employee.edit",
+      "name": "Edit Employee",
+      "description": "Allows updating existing employee information",
+      "group": "Employees",
+      "module": "hr"
+    },
+    {
+      "key": "hr.employee.delete",
+      "name": "Delete Employee",
+      "description": "Allows deleting employee records",
+      "group": "Employees",
+      "module": "hr"
+    },
+    {
+      "key": "hr.department.view",
+      "name": "View Departments",
+      "description": "Allows viewing department list and details",
+      "group": "Departments",
+      "module": "hr"
+    },
+    {
+      "key": "hr.department.create",
+      "name": "Create Department",
+      "description": "Allows creating new departments",
+      "group": "Departments",
+      "module": "hr"
+    },
+    {
+      "key": "hr.department.edit",
+      "name": "Edit Department",
+      "description": "Allows updating department information",
+      "group": "Departments",
+      "module": "hr"
+    },
+    {
+      "key": "hr.department.delete",
+      "name": "Delete Department",
+      "description": "Allows deleting departments",
+      "group": "Departments",
+      "module": "hr"
+    },
+    {
+      "key": "hr.attendance.view",
+      "name": "View Attendance",
+      "description": "Allows viewing attendance records",
+      "group": "Attendance",
+      "module": "hr"
+    },
+    {
+      "key": "hr.attendance.create",
+      "name": "Record Attendance",
+      "description": "Allows recording check-in and check-out attendance",
+      "group": "Attendance",
+      "module": "hr"
+    },
+    {
+      "key": "hr.attendance.edit",
+      "name": "Edit Attendance",
+      "description": "Allows editing and correcting attendance records",
+      "group": "Attendance",
+      "module": "hr"
+    },
+    {
+      "key": "hr.attendance.delete",
+      "name": "Delete Attendance",
+      "description": "Allows deleting attendance records",
+      "group": "Attendance",
+      "module": "hr"
+    },
+    {
+      "key": "hr.leave.view",
+      "name": "View Leave",
+      "description": "Allows viewing leave requests and balances",
+      "group": "Leave",
+      "module": "hr"
+    },
+    {
+      "key": "hr.leave.create",
+      "name": "Apply Leave",
+      "description": "Allows submitting leave requests",
+      "group": "Leave",
+      "module": "hr"
+    },
+    {
+      "key": "hr.leave.approve",
+      "name": "Approve Leave",
+      "description": "Allows approving or rejecting leave requests",
+      "group": "Leave",
+      "module": "hr"
+    },
+    {
+      "key": "hr.leave.delete",
+      "name": "Delete Leave",
+      "description": "Allows deleting pending leave requests",
+      "group": "Leave",
+      "module": "hr"
+    },
+    {
+      "key": "hr.expense.view",
+      "name": "View Expenses",
+      "description": "Allows viewing employee expense claims",
+      "group": "Expenses",
+      "module": "hr"
+    },
+    {
+      "key": "hr.expense.create",
+      "name": "Submit Expense",
+      "description": "Allows submitting new expense claims",
+      "group": "Expenses",
+      "module": "hr"
+    },
+    {
+      "key": "hr.expense.approve",
+      "name": "Approve Expense",
+      "description": "Allows approving or rejecting expense claims",
+      "group": "Expenses",
+      "module": "hr"
+    },
+    {
+      "key": "hr.expense.delete",
+      "name": "Delete Expense",
+      "description": "Allows deleting pending or rejected expense claims",
+      "group": "Expenses",
+      "module": "hr"
+    }
+  ],
+  "publishedEvents": [
+    "hr.employee.created",
+    "hr.employee.updated",
+    "hr.employee.deleted",
+    "hr.leave.approved",
+    "hr.leave.rejected",
+    "hr.expense.approved"
+  ],
+  "subscribedEvents": []
+}

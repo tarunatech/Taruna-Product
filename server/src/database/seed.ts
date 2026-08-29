@@ -1,7 +1,6 @@
 import { db, pool } from './db';
-import { users } from './schema/users';
-import { features } from './schema/features';
-import { hashPassword } from '../common/auth';
+import { users, organizations, organizationMemberships, features } from './schema';
+import { hashPassword } from '../common/auth/password';
 import { logger } from '../common/utils/logger';
 
 async function seed() {
@@ -13,16 +12,47 @@ async function seed() {
     const [adminUser] = await db
       .insert(users)
       .values({
-        name: 'System Admin',
         email: 'admin@tarunaerp.com',
-        password: hashedPassword,
-        role: 'ADMIN',
+        passwordHash: hashedPassword,
+        firstName: 'System',
+        lastName: 'Admin',
+        status: 'ACTIVE',
       })
       .onConflictDoNothing()
       .returning();
 
     if (adminUser) {
       logger.info(`✅ Seeded admin user: ${adminUser.email}`);
+
+      // Seed Default Organization
+      const [defaultOrg] = await db
+        .insert(organizations)
+        .values({
+          name: 'Taruna Enterprise HQ',
+          slug: 'taruna-enterprise-hq',
+          currency: 'USD',
+          timezone: 'UTC',
+          status: 'ACTIVE',
+        })
+        .onConflictDoNothing()
+        .returning();
+
+      if (defaultOrg) {
+        logger.info(`✅ Seeded default organization: ${defaultOrg.name}`);
+
+        // Seed Organization Membership
+        await db
+          .insert(organizationMemberships)
+          .values({
+            organizationId: defaultOrg.id,
+            userId: adminUser.id,
+            status: 'ACTIVE',
+            joinedAt: new Date(),
+          })
+          .onConflictDoNothing();
+
+        logger.info('✅ Seeded organization membership for admin.');
+      }
 
       // Seed Initial Sample Features
       await db

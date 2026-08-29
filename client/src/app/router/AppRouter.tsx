@@ -3,15 +3,71 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { MainLayout } from '@/components/layout/MainLayout';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { RegisterPage } from '@/features/auth/pages/RegisterPage';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import { featureRoutes } from '@/features/[feature-name]/routes';
 import { StatsCard } from '@/components/widgets/StatsCard';
 
-// Protected Route Guard
+// Public Marketing Site
+import { PublicLayout } from '@/public-site/layouts/PublicLayout';
+import { LandingPage } from '@/public-site/pages/LandingPage';
+import { PlatformPage } from '@/public-site/pages/PlatformPage';
+import { SolutionsPage } from '@/public-site/pages/SolutionsPage';
+import { IndustriesPage } from '@/public-site/pages/IndustriesPage';
+import { PricingPage } from '@/public-site/pages/PricingPage';
+import { ResourcesPage } from '@/public-site/pages/ResourcesPage';
+import { ContactPage } from '@/public-site/pages/ContactPage';
+
+// Protected Route Guard (In-memory token + HttpOnly session check)
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const token = localStorage.getItem('auth_token');
-  if (!token) {
+  const { status, isAuthenticated } = useAuth();
+
+  if (status === 'loading') {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: '100vh',
+          backgroundColor: 'var(--bg-primary)',
+        }}
+      >
+        <div style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Loading session...</div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
+
+  return <>{children}</>;
+};
+
+// Public Route Guard (Redirects to dashboard if already authenticated)
+const PublicOnlyRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { status, isAuthenticated } = useAuth();
+
+  if (status === 'loading') {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: '100vh',
+          backgroundColor: 'var(--bg-primary)',
+        }}
+      >
+        <div style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Loading...</div>
+      </div>
+    );
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   return <>{children}</>;
 };
 
@@ -44,16 +100,88 @@ const DashboardHome: React.FC = () => {
 };
 
 export const router = createBrowserRouter([
+  // Public Marketing Website Routes
+  {
+    path: '/',
+    element: <PublicLayout />,
+    children: [
+      {
+        index: true,
+        element: <LandingPage />,
+      },
+      {
+        path: 'platform',
+        element: <PlatformPage />,
+      },
+      {
+        path: 'solutions',
+        element: <SolutionsPage />,
+      },
+      {
+        path: 'industries',
+        element: <IndustriesPage />,
+      },
+      {
+        path: 'pricing',
+        element: <PricingPage />,
+      },
+      {
+        path: 'resources',
+        element: <ResourcesPage />,
+      },
+      {
+        path: 'contact',
+        element: <ContactPage />,
+      },
+    ],
+  },
+
+  // Authentication Routes
   {
     path: '/login',
-    element: <LoginPage />,
+    element: (
+      <PublicOnlyRoute>
+        <LoginPage />
+      </PublicOnlyRoute>
+    ),
   },
   {
     path: '/register',
-    element: <RegisterPage />,
+    element: (
+      <PublicOnlyRoute>
+        <RegisterPage />
+      </PublicOnlyRoute>
+    ),
   },
+
+  // Authenticated ERP Application Shell (Direct Routes)
   {
-    path: '/',
+    element: (
+      <ProtectedRoute>
+        <MainLayout />
+      </ProtectedRoute>
+    ),
+    children: [
+      {
+        path: 'dashboard',
+        element: <DashboardHome />,
+      },
+      ...featureRoutes,
+      {
+        path: 'settings',
+        element: (
+          <div>
+            <h1 style={{ fontSize: '1.75rem', fontWeight: 700 }}>System Settings</h1>
+            <p style={{ color: 'var(--text-secondary)', marginTop: '0.5rem' }}>Configure ERP preferences and role permissions.</p>
+          </div>
+        ),
+      },
+    ],
+  },
+
+  // Authenticated ERP Application Shell (/app/* Prefix Alias)
+  {
+    path: '/app',
     element: (
       <ProtectedRoute>
         <MainLayout />
@@ -80,9 +208,11 @@ export const router = createBrowserRouter([
       },
     ],
   },
+
+  // Fallback Catch-all
   {
     path: '*',
-    element: <Navigate to="/login" replace />,
+    element: <Navigate to="/" replace />,
   },
 ]);
 

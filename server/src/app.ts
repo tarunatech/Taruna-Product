@@ -1,40 +1,55 @@
 import express, { Application, Request, Response } from 'express';
 import cors from 'cors';
-import morgan from 'morgan';
+import cookieParser from 'cookie-parser';
+import { config } from './config';
 import { corsOptions } from './config/cors';
+import { requestIdMiddleware } from './common/middleware/requestId.middleware';
+import { securityMiddleware } from './common/middleware/security.middleware';
+import { requestLogger } from './common/middleware/logging.middleware';
 import { errorHandler } from './common/middleware/error.middleware';
 import { ApiResponse } from './common/responses/apiResponse';
-import { authRoutes } from './modules/auth';
-import { featureRoutes } from './modules/[feature-name]';
+import { healthRoutes } from './routes/health.routes';
+import { v1Router } from './routes/v1.routes';
+import { StandardErrorCode } from './platform/contracts/api/api.types';
 
-const createApp = (): Application => {
+export const createApp = (): Application => {
   const app = express();
 
-  // Core Middleware
+  // 1. Request ID (Must be first to trace entire pipeline)
+  app.use(requestIdMiddleware);
+
+  // 2. Security Headers & Request Hardening
+  app.use(securityMiddleware);
+
+  // 3. CORS Configuration
   app.use(cors(corsOptions));
-  app.use(express.json({ limit: '10mb' }));
-  app.use(express.urlencoded({ extended: true }));
-  app.use(morgan('dev'));
 
-  // Health Check Endpoint
-  app.get('/health', (req: Request, res: Response) => {
-    return ApiResponse.success(res, {
-      status: 'UP',
-      uptime: process.uptime(),
-      timestamp: new Date().toISOString(),
-    }, 'Server is healthy');
-  });
+  // 4. Body & Cookie Parsers with Configured Limits
+  app.use(express.json({ limit: config.security.bodyLimit }));
+  app.use(express.urlencoded({ extended: true, limit: config.security.urlencodedLimit }));
+  app.use(cookieParser());
 
-  // API Route Mounting
-  app.use('/api/v1/auth', authRoutes);
-  app.use('/api/v1/features', featureRoutes);
+  // 5. Structured HTTP Request Logging
+  app.use(requestLogger);
 
-  // 404 Route Handler
+  // 6. Health & Readiness Endpoints
+  app.use('/health', healthRoutes);
+
+  // 7. Base API v1 Routing
+  app.use(config.app.apiPrefix, v1Router);
+
+  // 8. Standard 404 Route Handler
   app.use('*', (req: Request, res: Response) => {
-    return ApiResponse.error(res, `Route ${req.originalUrl} not found`, 404);
+    return ApiResponse.error(
+      res,
+      `Endpoint '${req.method} ${req.originalUrl}' does not exist on this server`,
+      404,
+      StandardErrorCode.RESOURCE_NOT_FOUND,
+      null
+    );
   });
 
-  // Global Error Handler
+  // 9. Global Centralized Error Handler
   app.use(errorHandler);
 
   return app;

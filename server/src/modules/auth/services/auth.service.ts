@@ -1,55 +1,151 @@
 import { AuthRepository } from '../repositories/auth.repository';
-import { RegisterDto, LoginDto, AuthResponseDto, UserResponseDto } from '../dto/auth.dto';
+import { RegisterDto, LoginDto, ChangePasswordDto, UserResponseDto, AuthResponseDto } from '../dto/auth.dto';
 import { AuthMapper } from '../mappers/auth.mapper';
-import { hashPassword, comparePassword, generateToken } from '../../../common/auth';
-import { ConflictError, UnauthorizedError, NotFoundError } from '../../../common/errors/HttpErrors';
+import { hashPassword, verifyPassword } from '../../../common/auth/password';
+import {
+  generateAccessToken,
+  generateRefreshToken,
+  hashRefreshToken,
+  getRefreshTokenExpiryDate,
+} from '../../../common/auth/tokens';
+import { ConflictError, UnauthorizedError, NotFoundError, BadRequestError } from '../../../common/errors/HttpErrors';
+import { logger } from '../../../common/utils/logger';
+
+export interface AuthSessionResult {
+  user: UserResponseDto;
+  accessToken: string;
+  refreshToken: string;
+}
 
 export class AuthService {
   constructor(private authRepo: AuthRepository = new AuthRepository()) {}
 
-  async register(data: RegisterDto): Promise<AuthResponseDto> {
-    const existing = await this.authRepo.findByEmail(data.email);
+  async register(data: RegisterDto): Promise<UserResponseDto> {
+    const normalizedEmail = data.email.toLowerCase().trim();
+    const existing = await this.authRepo.findByEmail(normalizedEmail);
     if (existing) {
       throw new ConflictError('A user with this email address already exists');
     }
 
+    let firstName = data.firstName;
+    let lastName = data.lastName;
+
+    if (!firstName && data.name) {
+      const parts = data.name.trim().split(' ');
+      firstName = parts[0];
+      lastName = parts.slice(1).join(' ') || 'User';
+    }
+
     const hashedPassword = await hashPassword(data.password);
     const newUser = await this.authRepo.create({
-      name: data.name,
-      email: data.email,
-      password: hashedPassword,
-      role: data.role || 'USER',
+      email: normalizedEmail,
+      passwordHash: hashedPassword,
+      firstName: firstName || 'User',
+      lastName: lastName || '',
+      status: 'ACTIVE',
     });
 
-    const userDto = AuthMapper.toUserResponseDto(newUser);
-    const token = generateToken({
-      userId: newUser.id,
-      email: newUser.email,
-      role: newUser.role as 'ADMIN' | 'MANAGER' | 'USER',
-    });
-
-    return { user: userDto, token };
+    return AuthMapper.toUserResponseDto(newUser);
   }
 
-  async login(data: LoginDto): Promise<AuthResponseDto> {
-    const user = await this.authRepo.findByEmail(data.email);
+  async login(
+    data: LoginDto,
+    metadata?: { ipAddress?: string; userAgent?: string }
+  ): Promise<AuthSessionResult> {
+    const normalizedEmail = data.email.toLowerCase().trim();
+    const user = await this.authRepo.findByEmail(normalizedEmail);
+
     if (!user) {
       throw new UnauthorizedError('Invalid email or password');
     }
 
-    const isMatch = await comparePassword(data.password, user.password);
+    if (user.status !== 'ACTIVE') {
+      throw new UnauthorizedError('Account is inactive or suspended');
+    }
+
+    const isMatch = await verifyPassword(data.password, user.passwordHash);
     if (!isMatch) {
       throw new UnauthorizedError('Invalid email or password');
     }
 
-    const userDto = AuthMapper.toUserResponseDto(user);
-    const token = generateToken({
+    // Update last login timestamp asynchronously
+    await this.authRepo.updateLastLogin(user.id);
+
+    // Create session with hashed refresh token
+    const refreshToken = generateRefreshToken();
+    const refreshTokenHash = hashRefreshToken(refreshToken);
+    const expiresAt = getRefreshTokenExpiryDate();
+
+    await this.authRepo.createSession({
       userId: user.id,
-      email: user.email,
-      role: user.role as 'ADMIN' | 'MANAGER' | 'USER',
+      refreshTokenHash,
+      expiresAt,
+      ipAddress: metadata?.ipAddress,
+      userAgent: metadata?.userAgent,
     });
 
-    return { user: userDto, token };
+    const accessToken = generateAccessToken({ id: user.id, email: user.email });
+    const userDto = AuthMapper.toUserResponseDto(user);
+
+    return {
+      user: userDto,
+      accessToken,
+      refreshToken,
+    };
+  }
+
+  async refresh(
+    refreshToken: string,
+    metadata?: { ipAddress?: string; userAgent?: string }
+  ): Promise<AuthSessionResult> {
+    if (!refreshToken || typeof refreshToken !== 'string') {
+      throw new UnauthorizedError('Refresh token required');
+    }
+
+    const tokenHash = hashRefreshToken(refreshToken);
+    const session = await this.authRepo.findSessionByTokenHash(tokenHash);
+
+    if (!session) {
+      throw new UnauthorizedError('Invalid or expired refresh session');
+    }
+
+    // Reuse Detection: If session was already revoked, someone is trying to reuse a rotated token
+    if (session.revokedAt !== null) {
+      logger.warn('Refresh token reuse detected. Revoking all user sessions.', {
+        userId: session.userId,
+        sessionId: session.id,
+      });
+      await this.authRepo.revokeAllUserSessions(session.userId);
+      throw new UnauthorizedError('Suspicious activity detected. Please authenticate again.');
+    }
+
+    // Check expiration
+    if (new Date(session.expiresAt) <= new Date()) {
+      await this.authRepo.revokeSession(session.id);
+      throw new UnauthorizedError('Refresh session expired. Please authenticate again.');
+    }
+
+    const user = await this.authRepo.findById(session.userId);
+    if (!user || user.status !== 'ACTIVE') {
+      await this.authRepo.revokeSession(session.id);
+      throw new UnauthorizedError('Account is inactive or suspended');
+    }
+
+    // Rotate Refresh Token
+    const newRefreshToken = generateRefreshToken();
+    const newRefreshTokenHash = hashRefreshToken(newRefreshToken);
+    const newExpiresAt = getRefreshTokenExpiryDate();
+
+    await this.authRepo.updateSessionToken(session.id, newRefreshTokenHash, newExpiresAt);
+
+    const accessToken = generateAccessToken({ id: user.id, email: user.email });
+    const userDto = AuthMapper.toUserResponseDto(user);
+
+    return {
+      user: userDto,
+      accessToken,
+      refreshToken: newRefreshToken,
+    };
   }
 
   async getMe(userId: string): Promise<UserResponseDto> {
@@ -58,5 +154,37 @@ export class AuthService {
       throw new NotFoundError('User not found');
     }
     return AuthMapper.toUserResponseDto(user);
+  }
+
+  async logout(refreshToken?: string): Promise<void> {
+    if (refreshToken) {
+      const tokenHash = hashRefreshToken(refreshToken);
+      const session = await this.authRepo.findSessionByTokenHash(tokenHash);
+      if (session) {
+        await this.authRepo.revokeSession(session.id);
+      }
+    }
+  }
+
+  async logoutAll(userId: string): Promise<void> {
+    await this.authRepo.revokeAllUserSessions(userId);
+  }
+
+  async changePassword(userId: string, data: ChangePasswordDto): Promise<void> {
+    const user = await this.authRepo.findById(userId);
+    if (!user) {
+      throw new NotFoundError('User not found');
+    }
+
+    const isCurrentValid = await verifyPassword(data.currentPassword, user.passwordHash);
+    if (!isCurrentValid) {
+      throw new BadRequestError('Current password is incorrect');
+    }
+
+    const newHash = await hashPassword(data.newPassword);
+    await this.authRepo.updatePassword(userId, newHash);
+
+    // Atomically revoke all active sessions after password change
+    await this.authRepo.revokeAllUserSessions(userId);
   }
 }

@@ -1,0 +1,199 @@
+{
+  "name": "sales",
+  "displayName": "Sales Management",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Comprehensive sales management module for customers, quotations, orders, invoices, and payments.",
+  "author": "TarunaTech",
+  "dependencies": ["platform"],
+  "compatibility": {
+    "platformVersion": ">=1.0.0"
+  },
+  "navigation": [
+    {
+      "id": "sales-root",
+      "module": "sales",
+      "label": "Sales",
+      "path": "/sales",
+      "icon": "shopping-cart",
+      "permission": "sales.customer.view",
+      "order": 20,
+      "section": "OPERATIONS",
+      "children": [
+        {
+          "id": "sales-customers",
+          "label": "Customers",
+          "path": "/sales/customers",
+          "permission": "sales.customer.view",
+          "order": 1
+        },
+        {
+          "id": "sales-quotations",
+          "label": "Quotations",
+          "path": "/sales/quotations",
+          "permission": "sales.order.view",
+          "order": 2
+        },
+        {
+          "id": "sales-orders",
+          "label": "Sales Orders",
+          "path": "/sales/orders",
+          "permission": "sales.order.view",
+          "order": 3
+        },
+        {
+          "id": "sales-invoices",
+          "label": "Invoices",
+          "path": "/sales/invoices",
+          "permission": "sales.invoice.view",
+          "order": 4
+        },
+        {
+          "id": "sales-payments",
+          "label": "Payments",
+          "path": "/sales/payments",
+          "permission": "sales.payment.view",
+          "order": 5
+        }
+      ]
+    }
+  ],
+  "permissions": [
+    {
+      "key": "sales.customer.view",
+      "name": "View Customers",
+      "description": "Allows viewing customer directory, profiles, and history",
+      "group": "Customers",
+      "module": "sales"
+    },
+    {
+      "key": "sales.customer.create",
+      "name": "Create Customer",
+      "description": "Allows creating new customer records",
+      "group": "Customers",
+      "module": "sales"
+    },
+    {
+      "key": "sales.customer.edit",
+      "name": "Edit Customer",
+      "description": "Allows updating existing customer information",
+      "group": "Customers",
+      "module": "sales"
+    },
+    {
+      "key": "sales.customer.delete",
+      "name": "Delete Customer",
+      "description": "Allows deleting customer records",
+      "group": "Customers",
+      "module": "sales"
+    },
+    {
+      "key": "sales.order.view",
+      "name": "View Sales Orders",
+      "description": "Allows viewing sales orders and quotations",
+      "group": "Sales Orders",
+      "module": "sales"
+    },
+    {
+      "key": "sales.order.create",
+      "name": "Create Sales Order",
+      "description": "Allows drafting new sales orders",
+      "group": "Sales Orders",
+      "module": "sales"
+    },
+    {
+      "key": "sales.order.approve",
+      "name": "Approve Sales Order",
+      "description": "Allows authorizing high-value sales orders",
+      "group": "Sales Orders",
+      "module": "sales"
+    },
+    {
+      "key": "sales.order.update",
+      "name": "Update Sales Order",
+      "description": "Allows editing and updating existing sales orders and changing their status",
+      "group": "Sales Orders",
+      "module": "sales"
+    },
+    {
+      "key": "sales.order.delete",
+      "name": "Delete Sales Order / Quotation",
+      "description": "Allows deleting draft quotations and unconfirmed sales orders",
+      "group": "Sales Orders",
+      "module": "sales"
+    },
+    {
+      "key": "sales.invoice.view",
+      "name": "View Invoices",
+      "description": "Allows viewing invoices, their line items, and payment status",
+      "group": "Invoices",
+      "module": "sales"
+    },
+    {
+      "key": "sales.invoice.create",
+      "name": "Create Invoice",
+      "description": "Allows creating new invoices and converting sales orders to invoices",
+      "group": "Invoices",
+      "module": "sales"
+    },
+    {
+      "key": "sales.invoice.update",
+      "name": "Update Invoice",
+      "description": "Allows editing draft invoices and updating invoice status",
+      "group": "Invoices",
+      "module": "sales"
+    },
+    {
+      "key": "sales.invoice.payment",
+      "name": "Record Invoice Payment",
+      "description": "Allows recording partial or full payments against invoices",
+      "group": "Invoices",
+      "module": "sales"
+    },
+    {
+      "key": "sales.invoice.delete",
+      "name": "Delete Invoice",
+      "description": "Allows deleting draft or cancelled invoices",
+      "group": "Invoices",
+      "module": "sales"
+    },
+    {
+      "key": "sales.payment.view",
+      "name": "View Payments",
+      "description": "Allows viewing payment records and transaction history",
+      "group": "Payments",
+      "module": "sales"
+    },
+    {
+      "key": "sales.payment.create",
+      "name": "Record Payment",
+      "description": "Allows recording payments against invoices",
+      "group": "Payments",
+      "module": "sales"
+    },
+    {
+      "key": "sales.payment.refund",
+      "name": "Refund / Void Payment",
+      "description": "Allows marking payments as refunded or voided and reversing invoice balances",
+      "group": "Payments",
+      "module": "sales"
+    },
+    {
+      "key": "sales.payment.delete",
+      "name": "Delete Payment",
+      "description": "Allows deleting failed or voided payment records",
+      "group": "Payments",
+      "module": "sales"
+    }
+  ],
+  "publishedEvents": [
+    "sales.customer.created",
+    "sales.customer.updated",
+    "sales.customer.deleted",
+    "sales.order.created",
+    "sales.order.approved"
+  ],
+  "subscribedEvents": [
+    "crm.lead.converted"
+  ]
+}

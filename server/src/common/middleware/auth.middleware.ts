@@ -1,20 +1,41 @@
 import { Request, Response, NextFunction } from 'express';
-import { verifyToken } from '../auth';
-import { UnauthorizedError, ForbiddenError } from '../errors/HttpErrors';
+import { verifyAccessToken } from '../auth/tokens';
+import { UnauthorizedError } from '../errors/HttpErrors';
 
-export const authenticate = (req: Request, res: Response, next: NextFunction) => {
+/**
+ * Authentication Middleware (requireAuth)
+ * Validates the short-lived access JWT from the Authorization header
+ * and attaches the authenticated identity to req.auth and req.user.
+ */
+export const requireAuth = (req: Request, res: Response, next: NextFunction) => {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new UnauthorizedError('No authentication token provided');
     }
 
-    const token = authHeader.split(' ')[1];
-    const decoded = verifyToken(token);
-    req.user = decoded;
+    const token = authHeader.substring(7).trim();
+    if (!token) {
+      throw new UnauthorizedError('No authentication token provided');
+    }
+
+    const decoded = verifyAccessToken(token);
+    req.auth = {
+      userId: decoded.sub,
+      email: decoded.email,
+    };
+    req.user = {
+      userId: decoded.sub,
+      email: decoded.email,
+    };
+
     next();
   } catch (error: any) {
-    if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
+    if (
+      error.name === 'JsonWebTokenError' ||
+      error.name === 'TokenExpiredError' ||
+      error.message === 'Invalid token type'
+    ) {
       next(new UnauthorizedError('Invalid or expired authentication token'));
     } else {
       next(error);
@@ -22,16 +43,5 @@ export const authenticate = (req: Request, res: Response, next: NextFunction) =>
   }
 };
 
-export const authorize = (allowedRoles: Array<'ADMIN' | 'MANAGER' | 'USER'>) => {
-  return (req: Request, res: Response, next: NextFunction) => {
-    if (!req.user) {
-      return next(new UnauthorizedError());
-    }
-
-    if (!allowedRoles.includes(req.user.role)) {
-      return next(new ForbiddenError('You do not have permission to perform this action'));
-    }
-
-    next();
-  };
-};
+// Backwards compatibility alias
+export const authenticate = requireAuth;
