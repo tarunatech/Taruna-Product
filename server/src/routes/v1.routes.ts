@@ -4,6 +4,7 @@ import { organizationRoutes } from '../modules/organization';
 import { roleRoutes, memberRoutes, permissionRoutes, meRoutes } from '../modules/rbac';
 import { salesRouter } from '../modules/sales';
 import { crmRouter } from '../modules/CRM';
+import { purchaseRouter } from '../modules/purchase';
 import { inventoryRouter } from '../modules/inventory';
 import { platformModuleRoutes } from '../platform/modules/routes/platformModules.routes';
 import { platformServiceRoutes } from '../platform/services/routes';
@@ -26,9 +27,11 @@ router.use('/me', meRoutes);
 // Domain & Modular Route Mounts
 router.use('/sales', salesRouter);
 router.use('/crm', crmRouter);
+router.use('/purchase', purchaseRouter);
 router.use('/inventory', inventoryRouter);
 
 // Dynamic Module Registry Route Mount (Mounts any modules registered via Platform Module System)
 router.use(platformModuleRegistry.getRouter());
 
 export { router as v1Router };
+
