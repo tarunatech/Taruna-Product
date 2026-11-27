@@ -6,9 +6,10 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   children: ReactNode;
+  maxWidth?: string;
 }
 
-export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
+export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, maxWidth = '550px' }) => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -46,7 +47,9 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }
           border: '1px solid var(--border-light)',
           borderRadius: 'var(--radius-lg)',
           width: '100%',
-          maxWidth: '550px',
+          maxWidth,
+          maxHeight: '90vh',
+          overflowY: 'auto',
           padding: '1.5rem',
           boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
         }}

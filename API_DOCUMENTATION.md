@@ -64,6 +64,19 @@ Protected endpoints require the following HTTP headers:
    - [Contacts](#64-contacts-apiv1crmcontacts)
    - [Activities](#65-activities-apiv1crmactivities)
    - [Follow-ups](#66-follow-ups-apiv1crmfollowups)
+7. [Purchase & Procurement Module (`/api/v1/purchase`)](#7-purchase--procurement-module-apiv1purchase)
+   - [Suppliers](#71-suppliers-apiv1purchasesuppliers)
+   - [Purchase Requests](#72-purchase-requests-apiv1purchaserequests)
+   - [Purchase Orders](#73-purchase-orders-apiv1purchaseorders)
+   - [Receipts / GRN](#74-receipts--grn-apiv1purchasereceipts)
+   - [Supplier Bills](#75-supplier-bills-apiv1purchasebills)
+8. [Human Resources (HR) Module (`/api/v1/hr`)](#8-human-resources-hr-module-apiv1hr)
+   - [Departments](#81-departments-apiv1hrdepartments)
+   - [Employees](#82-employees-apiv1hremployees)
+   - [Attendance](#83-attendance-apiv1hrattendance)
+   - [Leave Management](#84-leave-management-apiv1hrleave)
+   - [Expenses](#85-expenses-apiv1hrexpenses)
+9. [Platform Core & Reusable Services (`/api/v1/platform`)](#9-platform-core--reusable-services-apiv1platform)
 
 ---
 
@@ -506,3 +519,111 @@ Customer  ──>  Quotation  ──>  Sales Order  ──>  Invoice  ──>  P
   "status": "PENDING"
 }
 ```
+
+
+---
+
+## 7. Purchase & Procurement Module (`/api/v1/purchase`)
+
+### 7.1 Suppliers (`/api/v1/purchase/suppliers`)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/purchase/suppliers` | List all suppliers (`?search=&status=&limit=&offset=`) |
+| `GET` | `/api/v1/purchase/suppliers/:id` | Get supplier details |
+| `POST` | `/api/v1/purchase/suppliers` | Create new vendor / supplier profile |
+| `PUT` | `/api/v1/purchase/suppliers/:id` | Update supplier details |
+| `DELETE` | `/api/v1/purchase/suppliers/:id` | Delete supplier profile |
+
+### 7.2 Purchase Requests (`/api/v1/purchase/requests`)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/purchase/requests` | List internal purchase requisitions |
+| `GET` | `/api/v1/purchase/requests/:id` | Get requisition details |
+| `POST` | `/api/v1/purchase/requests` | Create purchase request |
+| `PATCH` | `/api/v1/purchase/requests/:id/submit` | Submit requisition for manager approval |
+| `PATCH` | `/api/v1/purchase/requests/:id/approve` | Approve requisition |
+| `PATCH` | `/api/v1/purchase/requests/:id/reject` | Reject requisition |
+
+### 7.3 Purchase Orders (`/api/v1/purchase/orders`)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/purchase/orders` | List purchase orders (`?supplierId=&status=`) |
+| `GET` | `/api/v1/purchase/orders/:id` | Get PO with itemized lines and totals |
+| `POST` | `/api/v1/purchase/orders` | Create draft purchase order |
+| `POST` | `/api/v1/purchase/orders/from-request` | Convert approved requisition into PO |
+| `PATCH` | `/api/v1/purchase/orders/:id/issue` | Issue PO to supplier |
+| `PATCH` | `/api/v1/purchase/orders/:id/cancel` | Cancel purchase order |
+
+### 7.4 Receipts / GRN (`/api/v1/purchase/receipts`)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/purchase/receipts` | List goods received notes |
+| `GET` | `/api/v1/purchase/receipts/:id` | Get receipt details |
+| `POST` | `/api/v1/purchase/receipts` | Record goods receipt against a PO |
+
+### 7.5 Supplier Bills (`/api/v1/purchase/bills`)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/purchase/bills` | List supplier vendor invoices |
+| `GET` | `/api/v1/purchase/bills/:id` | Get supplier bill details |
+| `POST` | `/api/v1/purchase/bills` | Register supplier invoice for payment |
+
+---
+
+## 8. Human Resources (HR) Module (`/api/v1/hr`)
+
+### 8.1 Departments (`/api/v1/hr/departments`)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/hr/departments` | List organizational departments |
+| `GET` | `/api/v1/hr/departments/:id` | Get department details |
+| `POST` | `/api/v1/hr/departments` | Create department |
+| `PUT` | `/api/v1/hr/departments/:id` | Update department |
+| `DELETE` | `/api/v1/hr/departments/:id` | Remove department |
+
+### 8.2 Employees (`/api/v1/hr/employees`)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/hr/employees` | List employees (`?departmentId=&status=`) |
+| `GET` | `/api/v1/hr/employees/:id` | Get employee profile |
+| `POST` | `/api/v1/hr/employees` | Onboard new employee |
+| `PUT` | `/api/v1/hr/employees/:id` | Update employee information |
+
+### 8.3 Attendance (`/api/v1/hr/attendance`)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/hr/attendance` | Get attendance logs (`?employeeId=&date=`) |
+| `POST` | `/api/v1/hr/attendance/check-in` | Record employee check-in |
+| `POST` | `/api/v1/hr/attendance/check-out` | Record employee check-out |
+
+### 8.4 Leave Management (`/api/v1/hr/leave`)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/hr/leave` | List leave requests |
+| `POST` | `/api/v1/hr/leave` | Apply for employee leave |
+| `PATCH` | `/api/v1/hr/leave/:id/approve` | Approve leave request |
+| `PATCH` | `/api/v1/hr/leave/:id/reject` | Reject leave request |
+
+### 8.5 Expenses (`/api/v1/hr/expenses`)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/hr/expenses` | List expense claims |
+| `POST` | `/api/v1/hr/expenses` | Submit expense claim with receipt |
+| `PATCH` | `/api/v1/hr/expenses/:id/approve` | Approve expense claim |
+| `PATCH` | `/api/v1/hr/expenses/:id/reimburse` | Mark expense as reimbursed |
+
+---
+
+## 9. Platform Core & Reusable Services (`/api/v1/platform`)
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/platform/modules` | Inspect loaded platform modules and lifecycle states |
+| `GET` | `/api/v1/platform/modules/:id` | Get details and registered permissions of a specific module |
+| `GET` | `/api/v1/platform/settings` | Read tenant organization settings |
+| `PUT` | `/api/v1/platform/settings` | Update tenant organization settings (JSONB merge) |
+| `GET` | `/api/v1/platform/notifications` | List in-app notifications for authenticated user |
+| `PATCH` | `/api/v1/platform/notifications/:id/read` | Mark notification as read |
+| `POST` | `/api/v1/platform/notifications/mark-all-read` | Bulk mark all notifications as read |
+| `GET` | `/api/v1/platform/activities` | Query unified activity timeline stream across entities |
+| `GET` | `/api/v1/platform/audit-logs` | Query tenant compliance audit trails |

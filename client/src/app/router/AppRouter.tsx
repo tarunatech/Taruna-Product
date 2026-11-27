@@ -5,6 +5,10 @@ import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { RegisterPage } from '@/features/auth/pages/RegisterPage';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { featureRoutes } from '@/features/[feature-name]/routes';
+import { crmRoutes } from '@/features/crm/routes';
+import { salesRoutes } from '@/features/sales/routes';
+import { platformRoutes } from '@/features/platform/routes';
+import { SettingsPage } from '@/features/platform/modules/settings/pages/SettingsPage';
 import { StatsCard } from '@/components/widgets/StatsCard';
 
 // Public Marketing Site
@@ -166,15 +170,12 @@ export const router = createBrowserRouter([
         path: 'dashboard',
         element: <DashboardHome />,
       },
+      ...crmRoutes,
+      ...salesRoutes,
       ...featureRoutes,
       {
         path: 'settings',
-        element: (
-          <div>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: 700 }}>System Settings</h1>
-            <p style={{ color: 'var(--text-secondary)', marginTop: '0.5rem' }}>Configure ERP preferences and role permissions.</p>
-          </div>
-        ),
+        element: <SettingsPage />,
       },
     ],
   },
@@ -196,15 +197,13 @@ export const router = createBrowserRouter([
         path: 'dashboard',
         element: <DashboardHome />,
       },
+      ...crmRoutes,
+      ...salesRoutes,
+      ...platformRoutes,
       ...featureRoutes,
       {
         path: 'settings',
-        element: (
-          <div>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: 700 }}>System Settings</h1>
-            <p style={{ color: 'var(--text-secondary)', marginTop: '0.5rem' }}>Configure ERP preferences and role permissions.</p>
-          </div>
-        ),
+        element: <SettingsPage />,
       },
     ],
   },

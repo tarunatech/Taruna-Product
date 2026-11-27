@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { apiClient, getCurrentOrganizationId, getAccessToken } from '@/app/api/apiClient';
+import { apiClient, useOrganizationId, getAccessToken } from '@/app/api/apiClient';
 import { ApiResponse } from '@/types/common';
 
 export interface UserPermissionsData {
@@ -11,7 +11,7 @@ export interface UserPermissionsData {
 
 export const usePermissions = () => {
   const token = getAccessToken();
-  const orgId = getCurrentOrganizationId();
+  const orgId = useOrganizationId();
 
   const { data, isLoading, refetch } = useQuery<UserPermissionsData>({
     queryKey: ['me', 'permissions', orgId],
