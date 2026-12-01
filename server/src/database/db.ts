@@ -11,6 +11,9 @@ export const pool = new Pool({
   max: config.database.maxConnections,
   idleTimeoutMillis: config.database.idleTimeoutMillis,
   connectionTimeoutMillis: config.database.connectionTimeoutMillis,
+  ssl: config.database.url.includes('supabase.com')
+    ? { rejectUnauthorized: false }
+    : undefined,
 });
 
 pool.on('error', (err) => {
