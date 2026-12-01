@@ -7,6 +7,8 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 import { featureRoutes } from '@/features/[feature-name]/routes';
 import { crmRoutes } from '@/features/crm/routes';
 import { salesRoutes } from '@/features/sales/routes';
+import { hrRoutes } from '@/features/hr/routes';
+import { purchaseRoutes } from '@/features/purchase/routes';
 import { platformRoutes } from '@/features/platform/routes';
 import { SettingsPage } from '@/features/platform/modules/settings/pages/SettingsPage';
 import { StatsCard } from '@/components/widgets/StatsCard';
@@ -172,6 +174,8 @@ export const router = createBrowserRouter([
       },
       ...crmRoutes,
       ...salesRoutes,
+      ...hrRoutes,
+      ...purchaseRoutes,
       ...featureRoutes,
       {
         path: 'settings',
@@ -199,6 +203,8 @@ export const router = createBrowserRouter([
       },
       ...crmRoutes,
       ...salesRoutes,
+      ...hrRoutes,
+      ...purchaseRoutes,
       ...platformRoutes,
       ...featureRoutes,
       {

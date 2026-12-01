@@ -22,6 +22,11 @@ import {
   Bell,
   FileSearch,
   Layers,
+  CalendarDays,
+  UserCheck,
+  ShoppingBag,
+  Truck,
+  PackageCheck,
 } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -100,6 +105,116 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen }) => {
       'sales.order.view',
       'sales.invoice.view',
       'sales.payment.view',
+    ]);
+
+  const hrNavItems = [
+    {
+      label: 'HR Overview',
+      path: ROUTES.HR,
+      icon: LayoutGrid,
+      end: true,
+      permission: 'hr.employee.view',
+    },
+    {
+      label: 'Employees',
+      path: ROUTES.HR_EMPLOYEES,
+      icon: Users,
+      end: false,
+      permission: 'hr.employee.view',
+    },
+    {
+      label: 'Departments',
+      path: ROUTES.HR_DEPARTMENTS,
+      icon: Building2,
+      end: false,
+      permission: 'hr.department.view',
+    },
+    {
+      label: 'Attendance',
+      path: ROUTES.HR_ATTENDANCE,
+      icon: UserCheck,
+      end: false,
+      permission: 'hr.attendance.view',
+    },
+    {
+      label: 'Leave',
+      path: ROUTES.HR_LEAVE,
+      icon: CalendarDays,
+      end: false,
+      permission: 'hr.leave.view',
+    },
+    {
+      label: 'Expenses',
+      path: ROUTES.HR_EXPENSES,
+      icon: Receipt,
+      end: false,
+      permission: 'hr.expense.view',
+    },
+  ].filter((item) => !hasRbacConfigured || hasPermission(item.permission));
+
+  const showHrSection =
+    !hasRbacConfigured ||
+    hasAnyPermission([
+      'hr.employee.view',
+      'hr.department.view',
+      'hr.attendance.view',
+      'hr.leave.view',
+      'hr.expense.view',
+    ]);
+
+  const purchaseNavItems = [
+    {
+      label: 'Purchase Overview',
+      path: ROUTES.PURCHASE,
+      icon: ShoppingBag,
+      end: true,
+      permission: 'purchase.supplier.view',
+    },
+    {
+      label: 'Suppliers',
+      path: ROUTES.PURCHASE_SUPPLIERS,
+      icon: Truck,
+      end: false,
+      permission: 'purchase.supplier.view',
+    },
+    {
+      label: 'Purchase Requests',
+      path: ROUTES.PURCHASE_REQUESTS,
+      icon: FileText,
+      end: false,
+      permission: 'purchase.request.view',
+    },
+    {
+      label: 'Purchase Orders',
+      path: ROUTES.PURCHASE_ORDERS,
+      icon: ShoppingCart,
+      end: false,
+      permission: 'purchase.order.view',
+    },
+    {
+      label: 'Goods Receipts',
+      path: ROUTES.PURCHASE_RECEIPTS,
+      icon: PackageCheck,
+      end: false,
+      permission: 'purchase.receipt.view',
+    },
+    {
+      label: 'Supplier Bills',
+      path: ROUTES.PURCHASE_BILLS,
+      icon: Receipt,
+      end: false,
+      permission: 'purchase.bill.view',
+    },
+  ].filter((item) => !hasRbacConfigured || hasPermission(item.permission));
+
+  const showPurchaseSection =
+    !hasRbacConfigured ||
+    hasAnyPermission([
+      'purchase.supplier.view',
+      'purchase.request.view',
+      'purchase.order.view',
+      'purchase.receipt.view',
+      'purchase.bill.view',
     ]);
 
   const coreNavItems = [
@@ -326,6 +441,138 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen }) => {
                 </span>
               </div>
               {salesNavItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.path}
+                    to={item.path}
+                    end={item.end}
+                    style={({ isActive }) => ({
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '0.52rem 0.65rem',
+                      borderRadius: '8px',
+                      color: isActive ? '#FFFFFF' : '#B8B3C4',
+                      backgroundColor: isActive ? 'var(--sidebar-active)' : 'transparent',
+                      fontWeight: isActive ? 500 : 400,
+                      fontSize: '0.84rem',
+                      textDecoration: 'none',
+                      transition: 'background-color 0.15s ease, color 0.15s ease',
+                    })}
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                          <Icon
+                            size={16}
+                            strokeWidth={1.85}
+                            color={isActive ? 'var(--sidebar-accent)' : '#8E88A0'}
+                          />
+                          <span>{item.label}</span>
+                        </span>
+                        {isActive && (
+                          <span
+                            style={{
+                              width: '5px',
+                              height: '5px',
+                              borderRadius: '9999px',
+                              backgroundColor: 'var(--sidebar-accent)',
+                              boxShadow: '0 0 6px rgba(250, 46, 150, 0.6)',
+                            }}
+                          />
+                        )}
+                      </>
+                    )}
+                  </NavLink>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Human Resources Section */}
+          {showHrSection && hrNavItems.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', marginTop: '1.25rem' }}>
+              <div style={{ padding: '0.25rem 0.6rem 0.45rem' }}>
+                <span
+                  style={{
+                    fontSize: '0.64rem',
+                    fontWeight: 600,
+                    color: '#8A8498',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.07em',
+                  }}
+                >
+                  Human Resources
+                </span>
+              </div>
+              {hrNavItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.path}
+                    to={item.path}
+                    end={item.end}
+                    style={({ isActive }) => ({
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '0.52rem 0.65rem',
+                      borderRadius: '8px',
+                      color: isActive ? '#FFFFFF' : '#B8B3C4',
+                      backgroundColor: isActive ? 'var(--sidebar-active)' : 'transparent',
+                      fontWeight: isActive ? 500 : 400,
+                      fontSize: '0.84rem',
+                      textDecoration: 'none',
+                      transition: 'background-color 0.15s ease, color 0.15s ease',
+                    })}
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                          <Icon
+                            size={16}
+                            strokeWidth={1.85}
+                            color={isActive ? 'var(--sidebar-accent)' : '#8E88A0'}
+                          />
+                          <span>{item.label}</span>
+                        </span>
+                        {isActive && (
+                          <span
+                            style={{
+                              width: '5px',
+                              height: '5px',
+                              borderRadius: '9999px',
+                              backgroundColor: 'var(--sidebar-accent)',
+                              boxShadow: '0 0 6px rgba(250, 46, 150, 0.6)',
+                            }}
+                          />
+                        )}
+                      </>
+                    )}
+                  </NavLink>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Purchase Section */}
+          {showPurchaseSection && purchaseNavItems.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', marginTop: '1.25rem' }}>
+              <div style={{ padding: '0.25rem 0.6rem 0.45rem' }}>
+                <span
+                  style={{
+                    fontSize: '0.64rem',
+                    fontWeight: 600,
+                    color: '#8A8498',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.07em',
+                  }}
+                >
+                  Purchase
+                </span>
+              </div>
+              {purchaseNavItems.map((item) => {
                 const Icon = item.icon;
                 return (
                   <NavLink
