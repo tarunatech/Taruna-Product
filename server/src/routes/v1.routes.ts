@@ -8,6 +8,7 @@ import { purchaseRouter } from '../modules/purchase';
 import { platformModuleRoutes } from '../platform/modules/routes/platformModules.routes';
 import { platformServiceRoutes } from '../platform/services/routes';
 import { platformModuleRegistry } from '../platform/modules/registry/moduleRegistry';
+import { hrRouter } from '@/modules/hr';
 
 const router = Router();
 
