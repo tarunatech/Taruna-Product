@@ -37,7 +37,6 @@ lerna-debug.log*
 Thumbs.db
 
 # Drizzle migrations / SQLite temp
-drizzle/
 *.sqlite
 *.sqlite-journal
 *.db
