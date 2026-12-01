@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authApi } from '../api/authApi';
 import {
@@ -7,7 +7,13 @@ import {
   ChangePasswordCredentials,
   User,
 } from '../types/authTypes';
-import { getAccessToken, setAccessToken } from '@/app/api/apiClient';
+import {
+  apiClient,
+  getAccessToken,
+  getCurrentOrganizationId,
+  setAccessToken,
+  setCurrentOrganizationId,
+} from '@/app/api/apiClient';
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
 
@@ -46,6 +52,35 @@ export const useAuth = () => {
     enabled: !!token,
     retry: false,
   });
+
+  // Ensure an active organization ID is set once authenticated so multi-tenant queries & RBAC run
+  useEffect(() => {
+    if (!token || getCurrentOrganizationId()) return;
+
+    let cancelled = false;
+    apiClient
+      .get('/organizations')
+      .then((res) => {
+        if (cancelled) return;
+        const orgs = res.data?.data;
+        if (Array.isArray(orgs) && orgs.length > 0) {
+          const firstOrgId = orgs[0].id || orgs[0].organizationId;
+          if (firstOrgId) {
+            setCurrentOrganizationId(firstOrgId);
+            queryClient.invalidateQueries({ queryKey: ['me', 'permissions'] });
+            queryClient.invalidateQueries({ queryKey: ['crm'] });
+            queryClient.invalidateQueries({ queryKey: ['sales'] });
+          }
+        }
+      })
+      .catch(() => {
+        // Ignore if user has no organization yet
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token, queryClient]);
 
   const loginMutation = useMutation({
     mutationFn: (credentials: LoginCredentials) => authApi.login(credentials),

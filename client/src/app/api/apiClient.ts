@@ -1,9 +1,11 @@
+import { useSyncExternalStore } from 'react';
 import axios, { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { env } from '../config/env';
 
 // In-Memory Token & Organization Storage (Prevents XSS token theft)
 let inMemoryAccessToken: string | null = null;
 let currentOrganizationId: string | null = null;
+const orgListeners = new Set<() => void>();
 
 export const setAccessToken = (token: string | null) => {
   inMemoryAccessToken = token;
@@ -18,6 +20,7 @@ export const setCurrentOrganizationId = (orgId: string | null) => {
   } else {
     localStorage.removeItem('active_org_id');
   }
+  orgListeners.forEach((listener) => listener());
 };
 
 export const getCurrentOrganizationId = (): string | null => {
@@ -25,6 +28,15 @@ export const getCurrentOrganizationId = (): string | null => {
     currentOrganizationId = localStorage.getItem('active_org_id');
   }
   return currentOrganizationId;
+};
+
+const subscribeOrg = (listener: () => void) => {
+  orgListeners.add(listener);
+  return () => orgListeners.delete(listener);
+};
+
+export const useOrganizationId = (): string | null => {
+  return useSyncExternalStore(subscribeOrg, getCurrentOrganizationId, () => null);
 };
 
 export const apiClient: AxiosInstance = axios.create({

@@ -1,0 +1,12 @@
+export * from './types/crm.types';
+export * from './schemas/crm.schema';
+export * from './api/crmApi';
+export * from './hooks/useCrm';
+export * from './routes';
+export { CrmDashboardPage } from './pages/CrmDashboardPage';
+export { LeadsPage } from './pages/LeadsPage';
+export { LeadDetailPage } from './pages/LeadDetailPage';
+export { OpportunitiesPage } from './pages/OpportunitiesPage';
+export { ContactsPage } from './pages/ContactsPage';
+export { ActivitiesPage } from './pages/ActivitiesPage';
+export { FollowupsPage } from './pages/FollowupsPage';

@@ -7,5 +7,5 @@ export * from './crm';
 export * from './inventory';
 export * from './platform';
 export * from './purchase';
-// export * from './hr';
+export * from './hr';
 
