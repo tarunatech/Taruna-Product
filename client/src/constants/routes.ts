@@ -8,9 +8,14 @@ export const ROUTES = {
   RESOURCES: '/resources',
   CONTACT: '/contact',
 
-  // Authentication
+  // Authentication & Onboarding
   LOGIN: '/login',
   REGISTER: '/register',
+  ONBOARDING_MODULES: '/onboarding/modules',
+  ONBOARDING_APPS: '/onboarding/apps',
+  ONBOARDING_GET_STARTED: '/onboarding/get-started',
+  ONBOARDING_READY: '/onboarding/ready',
+  WORKSPACE: '/workspace',
 
   // Authenticated ERP Application
   DASHBOARD: '/dashboard',

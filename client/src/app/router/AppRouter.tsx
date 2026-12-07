@@ -3,6 +3,8 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { MainLayout } from '@/components/layout/MainLayout';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { RegisterPage } from '@/features/auth/pages/RegisterPage';
+import { ModuleSelectionPage } from '@/features/auth/pages/ModuleSelectionPage';
+import { onboardingRoutes } from '@/features/onboarding/routes';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { featureRoutes } from '@/features/[feature-name]/routes';
 import { crmRoutes } from '@/features/crm/routes';
@@ -159,6 +161,11 @@ export const router = createBrowserRouter([
       </PublicOnlyRoute>
     ),
   },
+  {
+    path: '/onboarding/modules',
+    element: <ModuleSelectionPage />,
+  },
+  ...onboardingRoutes,
 
   // Authenticated ERP Application Shell (Direct Routes)
   {

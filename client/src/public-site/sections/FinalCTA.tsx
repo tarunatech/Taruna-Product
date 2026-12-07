@@ -92,7 +92,7 @@ export const FinalCTA: React.FC = () => {
               }}
             >
               <Link
-                to="/register"
+                to="/onboarding/apps"
                 className="pub-btn pub-btn-lg"
                 style={{
                   backgroundColor: '#ffffff',

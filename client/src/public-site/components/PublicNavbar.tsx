@@ -38,7 +38,7 @@ export const PublicNavbar: React.FC = () => {
           <Link to="/login" className="pub-btn pub-btn-ghost">
             Login
           </Link>
-          <Link to="/register" className="pub-btn pub-btn-primary">
+          <Link to="/onboarding/apps" className="pub-btn pub-btn-primary">
             <span>Get Started</span>
             <ArrowRight size={16} />
           </Link>
@@ -77,7 +77,7 @@ export const PublicNavbar: React.FC = () => {
               Login to Account
             </Link>
             <Link
-              to="/register"
+              to="/onboarding/apps"
               className="pub-btn pub-btn-primary"
               onClick={() => setMobileMenuOpen(false)}
             >
