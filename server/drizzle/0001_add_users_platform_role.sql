@@ -1,0 +1,2 @@
+ALTER TABLE "users" ADD COLUMN "platform_role" text DEFAULT 'USER' NOT NULL;--> statement-breakpoint
+ALTER TABLE "users" ADD CONSTRAINT "users_platform_role_check" CHECK ("users"."platform_role" IN ('PLATFORM_OWNER', 'USER'));

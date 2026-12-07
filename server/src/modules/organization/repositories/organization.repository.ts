@@ -1,4 +1,4 @@
-import { eq, and } from 'drizzle-orm';
+import { eq, and, or, exists, sql } from 'drizzle-orm';
 import { db } from '../../../database/db';
 import {
   organizations,
@@ -10,16 +10,25 @@ import {
   OrganizationMembershipEntity,
   NewOrganizationMembershipEntity,
 } from '../../../database/schema';
-import { roles } from '../../../database/schema';
+import { organizationMembershipRoles, roles } from '../../../database/schema';
 import {
-  permissions,
-  rolePermissions,
-  organizationMembershipRoles,
-} from '../../../database/schema';
-import { UserOrganizationDto } from '../dto/organization.dto';
+  DiscoverableUserOrganizationDto,
+  UserOrganizationDto,
+} from '../dto/organization.dto';
 import { PermissionRegistry } from '../../../platform/rbac/permissionRegistry';
+import {
+  ensureOrganizationSystemRoles,
+  SYSTEM_ROLE_SLUGS,
+} from '../../../platform/rbac/systemRoles';
+import {
+  provisionOrganizationTrialSubscription,
+  ProvisionTrialOptions,
+} from '../../../platform/subscriptions/subscriptionProvisioning.service';
 
 export class OrganizationRepository {
+  constructor(
+    private provisionTrialSubscription: typeof provisionOrganizationTrialSubscription = provisionOrganizationTrialSubscription
+  ) {}
   async findById(id: string): Promise<OrganizationEntity | undefined> {
     const [org] = await db
       .select()
@@ -57,7 +66,8 @@ export class OrganizationRepository {
 
   async createWithMembership(
     orgData: NewOrganizationEntity,
-    userId: string
+    userId: string,
+    provisionOptions?: ProvisionTrialOptions
   ): Promise<{ organization: OrganizationEntity; membership: OrganizationMembershipEntity }> {
     // Ensure standard permissions exist in DB
     await PermissionRegistry.syncToDatabase();
@@ -72,74 +82,11 @@ export class OrganizationRepository {
         })
         .returning();
 
-      // 2. Create System Roles for the Organization
-      const [ownerRole] = await tx
-        .insert(roles)
-        .values({
-          organizationId: createdOrg.id,
-          name: 'Owner',
-          slug: 'owner',
-          description: 'Full administrative access and organization management',
-          isSystem: true,
-        })
-        .returning();
+      // 2. Provision System Roles (Owner, Admin, Member) & least-privilege default permissions
+      const systemRoles = await ensureOrganizationSystemRoles(createdOrg.id, tx);
+      const ownerRole = systemRoles[SYSTEM_ROLE_SLUGS.OWNER];
 
-      const [adminRole] = await tx
-        .insert(roles)
-        .values({
-          organizationId: createdOrg.id,
-          name: 'Admin',
-          slug: 'admin',
-          description: 'Broad operational access and member management',
-          isSystem: true,
-        })
-        .returning();
-
-      const [memberRole] = await tx
-        .insert(roles)
-        .values({
-          organizationId: createdOrg.id,
-          name: 'Member',
-          slug: 'member',
-          description: 'Standard member access',
-          isSystem: true,
-        })
-        .returning();
-
-      // 3. Attach all available permissions to the Owner role
-      const allPerms = await tx.select().from(permissions);
-      if (allPerms.length > 0) {
-        await tx.insert(rolePermissions).values(
-          allPerms.map((p) => ({
-            roleId: ownerRole.id,
-            permissionId: p.id,
-          }))
-        );
-
-        // Attach operational permissions to Admin role
-        const adminPerms = allPerms.filter((p) => !p.key.includes('.delete'));
-        if (adminPerms.length > 0) {
-          await tx.insert(rolePermissions).values(
-            adminPerms.map((p) => ({
-              roleId: adminRole.id,
-              permissionId: p.id,
-            }))
-          );
-        }
-
-        // Attach view permissions to Member role
-        const memberPerms = allPerms.filter((p) => p.key.endsWith('.view'));
-        if (memberPerms.length > 0) {
-          await tx.insert(rolePermissions).values(
-            memberPerms.map((p) => ({
-              roleId: memberRole.id,
-              permissionId: p.id,
-            }))
-          );
-        }
-      }
-
-      // 4. Create Creator's Active Membership
+      // 3. Create Creator's Active Membership
       const [membership] = await tx
         .insert(organizationMemberships)
         .values({
@@ -150,11 +97,14 @@ export class OrganizationRepository {
         })
         .returning();
 
-      // 5. Assign OWNER Role to the Creator
+      // 4. Assign OWNER Role to the Creator
       await tx.insert(organizationMembershipRoles).values({
         membershipId: membership.id,
         roleId: ownerRole.id,
       });
+
+      // 5. Provision FREE_TRIAL subscription, all 7 entitlement rows, and atomic audit logs
+      await this.provisionTrialSubscription(createdOrg.id, userId, tx, provisionOptions);
 
       return {
         organization: createdOrg,
@@ -163,7 +113,38 @@ export class OrganizationRepository {
     });
   }
 
-  async findUserOrganizations(userId: string): Promise<UserOrganizationDto[]> {
+  async findUserOrganizations(userId: string): Promise<UserOrganizationDto[]>;
+  async findUserOrganizations(
+    userId: string,
+    options: { includeSuspendedOwnerOrgs?: boolean }
+  ): Promise<DiscoverableUserOrganizationDto[]>;
+  async findUserOrganizations(
+    userId: string,
+    options: { includeSuspendedOwnerOrgs?: boolean } = {}
+  ): Promise<DiscoverableUserOrganizationDto[]> {
+    const includeSuspendedOwnerOrgs = options.includeSuspendedOwnerOrgs === true;
+
+    const ownerRoleExists = exists(
+      db
+        .select({ one: sql`1` })
+        .from(organizationMembershipRoles)
+        .innerJoin(roles, eq(organizationMembershipRoles.roleId, roles.id))
+        .where(
+          and(
+            eq(organizationMembershipRoles.membershipId, organizationMemberships.id),
+            eq(roles.organizationId, organizations.id),
+            eq(roles.slug, SYSTEM_ROLE_SLUGS.OWNER)
+          )
+        )
+    );
+
+    const statusCondition = includeSuspendedOwnerOrgs
+      ? or(
+          eq(organizations.status, 'ACTIVE'),
+          and(eq(organizations.status, 'SUSPENDED'), ownerRoleExists)
+        )
+      : eq(organizations.status, 'ACTIVE');
+
     const results = await db
       .select({
         id: organizations.id,
@@ -183,10 +164,24 @@ export class OrganizationRepository {
         and(
           eq(organizationMemberships.userId, userId),
           eq(organizationMemberships.status, 'ACTIVE'),
-          eq(organizations.status, 'ACTIVE')
+          statusCondition
         )
       );
 
-    return results;
+    if (!includeSuspendedOwnerOrgs) {
+      return results;
+    }
+
+    return results.map((row) => {
+      if (row.status === 'SUSPENDED') {
+        return {
+          id: row.id,
+          name: row.name,
+          slug: row.slug,
+          status: row.status,
+        };
+      }
+      return row;
+    });
   }
 }

@@ -31,7 +31,8 @@ export class MemberController {
       const result = await this.rbacService.assignRoleToMember(
         req.params.membershipId,
         req.body.roleId,
-        orgId
+        orgId,
+        req.context!.userId
       );
       return ApiResponse.success(res, result, 'Role assigned to member successfully');
     } catch (error) {
@@ -45,7 +46,8 @@ export class MemberController {
       const result = await this.rbacService.removeRoleFromMember(
         req.params.membershipId,
         req.params.roleId,
-        orgId
+        orgId,
+        req.context!.userId
       );
       return ApiResponse.success(res, result, 'Role removed from member successfully');
     } catch (error) {

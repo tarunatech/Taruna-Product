@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOrganizationId } from '@/app/api/apiClient';
+import { invalidateDashboardSummaries } from '@/features/dashboard/utils/dashboardInvalidation';
 import { ordersApi } from '../api/ordersApi';
 import { invoicesApi } from '../api/invoicesApi';
 import {
@@ -10,29 +11,33 @@ import {
   UpdateSalesOrderInput,
 } from '../types/sales.types';
 
-export const useOrders = (params?: {
-  page?: number;
-  limit?: number;
-  search?: string;
-  status?: SalesOrderStatus;
-  customerId?: string;
-  quotationId?: string;
-  dateFrom?: string;
-  dateTo?: string;
-}) => {
+export const useOrders = (
+  params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: SalesOrderStatus;
+    customerId?: string;
+    quotationId?: string;
+    dateFrom?: string;
+    dateTo?: string;
+  },
+  options?: { enabled?: boolean }
+) => {
   const orgId = useOrganizationId();
   const queryClient = useQueryClient();
 
   const listQuery = useQuery({
     queryKey: ['sales', 'orders', orgId, params],
     queryFn: () => ordersApi.getAll(params),
-    enabled: !!orgId,
+    enabled: Boolean(orgId) && (options?.enabled ?? true),
   });
 
   const createMutation = useMutation({
     mutationFn: (input: CreateSalesOrderInput) => ordersApi.create(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales', 'orders', orgId] });
+      invalidateDashboardSummaries(queryClient, 'sales', orgId);
     },
   });
 
@@ -41,6 +46,7 @@ export const useOrders = (params?: {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales', 'orders', orgId] });
       queryClient.invalidateQueries({ queryKey: ['sales', 'quotations', orgId] });
+      invalidateDashboardSummaries(queryClient, 'sales', orgId);
     },
   });
 
@@ -48,6 +54,7 @@ export const useOrders = (params?: {
     mutationFn: (input: UpdateSalesOrderInput) => ordersApi.update(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales', 'orders', orgId] });
+      invalidateDashboardSummaries(queryClient, 'sales', orgId);
     },
   });
 
@@ -56,6 +63,7 @@ export const useOrders = (params?: {
       ordersApi.updateStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales', 'orders', orgId] });
+      invalidateDashboardSummaries(queryClient, 'sales', orgId);
     },
   });
 
@@ -64,6 +72,7 @@ export const useOrders = (params?: {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales', 'orders', orgId] });
       queryClient.invalidateQueries({ queryKey: ['sales', 'invoices', orgId] });
+      invalidateDashboardSummaries(queryClient, 'sales', orgId);
     },
   });
 
@@ -71,6 +80,7 @@ export const useOrders = (params?: {
     mutationFn: (id: string) => ordersApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales', 'orders', orgId] });
+      invalidateDashboardSummaries(queryClient, 'sales', orgId);
     },
   });
 

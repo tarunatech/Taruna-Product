@@ -9,6 +9,7 @@ import { validateRequest } from '../../../common/middleware/validation.middlewar
 import { requireAuth } from '../../../common/middleware/auth.middleware';
 import { requireOrganization } from '../../../common/middleware/organizationContext.middleware';
 import { requirePermission } from '../../../common/middleware/rbac.middleware';
+import { requireActiveSubscriptionForMutations } from '../../../common/middleware/subscription.middleware';
 
 const router = Router();
 const controller = new RoleController();
@@ -16,6 +17,7 @@ const controller = new RoleController();
 // All role endpoints require authenticated user and active organization context
 router.use(requireAuth);
 router.use(requireOrganization);
+router.use(requireActiveSubscriptionForMutations());
 
 router.post(
   '/',

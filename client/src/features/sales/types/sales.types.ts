@@ -373,3 +373,73 @@ export interface UpdatePaymentStatusInput {
   status: 'REFUNDED' | 'VOIDED';
   notes?: string | null;
 }
+
+// ─── Sales Dashboard Summary ─────────────────────────────────────────────────
+export type SalesSummarySectionAvailability =
+  | 'available'
+  | 'workspace_restricted'
+  | 'module_disabled'
+  | 'permission_denied';
+
+export interface SalesSummarySection<T> {
+  availability: SalesSummarySectionAvailability;
+  isAccessible: boolean;
+  metrics: T | null;
+}
+
+export interface SalesInvoicedCurrencySummary {
+  currency: string;
+  totalAmount: number;
+  invoiceCount: number;
+}
+
+export interface SalesOutstandingCurrencySummary {
+  currency: string;
+  amountDue: number;
+  invoiceCount: number;
+}
+
+export interface SalesPaymentsCurrencySummary {
+  currency: string;
+  amountReceived: number;
+  paymentCount: number;
+}
+
+export interface SalesDashboardSummaryDto {
+  organizationId: string;
+  enforcementEnabled: boolean;
+  workspaceAccessible: boolean;
+  effectiveStatus: string;
+  moduleAccessible: boolean;
+  sections: {
+    customers: SalesSummarySection<{ totalCustomers: number }>;
+    quotations: SalesSummarySection<{
+      totalQuotations: number;
+      acceptedQuotations: number;
+      statusDistribution: Record<string, number>;
+    }>;
+    orders: SalesSummarySection<{
+      totalOrders: number;
+      openOrders: number;
+      statusDistribution: Record<string, number>;
+    }>;
+    invoices: SalesSummarySection<{
+      totalInvoices: number;
+      unpaidInvoicesCount: number;
+      invoicedInvoicesCount: number;
+      hasMixedInvoicedCurrencies: boolean;
+      totalInvoicedAmount: number | null;
+      totalInvoicedByCurrency: SalesInvoicedCurrencySummary[];
+      hasMixedOutstandingCurrencies: boolean;
+      outstandingAmount: number | null;
+      outstandingByCurrency: SalesOutstandingCurrencySummary[];
+    }>;
+    payments: SalesSummarySection<{
+      totalPayments: number;
+      completedPaymentsCount: number;
+      hasMixedCurrencies: boolean;
+      paymentsReceivedAmount: number | null;
+      paymentsReceivedByCurrency: SalesPaymentsCurrencySummary[];
+    }>;
+  };
+}

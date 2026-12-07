@@ -1,3 +1,5 @@
+export type PlatformRole = 'PLATFORM_OWNER' | 'USER';
+
 export interface User {
   id: string;
   email: string;
@@ -5,6 +7,7 @@ export interface User {
   lastName?: string;
   name?: string;
   status?: string;
+  platformRole?: PlatformRole;
   role?: string;
   createdAt?: string;
 }

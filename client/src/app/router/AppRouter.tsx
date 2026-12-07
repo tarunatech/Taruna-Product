@@ -1,17 +1,30 @@
-import React from 'react';
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { createBrowserRouter, Navigate, RouteObject, RouterProvider, useLocation } from 'react-router-dom';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { RegisterPage } from '@/features/auth/pages/RegisterPage';
+import { ModuleSelectionPage } from '@/features/auth/pages/ModuleSelectionPage';
+import { onboardingRoutes } from '@/features/onboarding/routes';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { reconcileUserOrganizationSelection } from '@/features/auth/utils/onboardingRouting';
 import { featureRoutes } from '@/features/[feature-name]/routes';
 import { crmRoutes } from '@/features/crm/routes';
 import { salesRoutes } from '@/features/sales/routes';
 import { hrRoutes } from '@/features/hr/routes';
 import { purchaseRoutes } from '@/features/purchase/routes';
 import { platformRoutes } from '@/features/platform/routes';
+import { OnboardingPage } from '@/features/platform/pages/OnboardingPage';
+import { useDiscoverableOrganizations } from '@/features/platform/hooks/useTenantSubscription';
+import { TenantDashboardPage } from '@/features/dashboard';
 import { SettingsPage } from '@/features/platform/modules/settings/pages/SettingsPage';
-import { StatsCard } from '@/components/widgets/StatsCard';
+import { RoutePermissionGuard } from '@/components/common/RequirePermission';
+import { RequireModule } from '@/components/common/RequireModule';
+import { FeedbackAlert } from '@/components/ui/FeedbackAlert';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { extractApiError } from '@/utils/apiError';
+import { ROUTES } from '@/constants/routes';
+import { setCurrentOrganizationId, useOrganizationId } from '@/app/api/apiClient';
 
 // Public Marketing Site
 import { PublicLayout } from '@/public-site/layouts/PublicLayout';
@@ -25,6 +38,7 @@ import { ContactPage } from '@/public-site/pages/ContactPage';
 
 // Protected Route Guard (In-memory token + HttpOnly session check)
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const location = useLocation();
   const { status, isAuthenticated } = useAuth();
 
   if (status === 'loading') {
@@ -44,15 +58,15 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={ROUTES.LOGIN} replace state={{ from: location }} />;
   }
 
   return <>{children}</>;
 };
 
-// Public Route Guard (Redirects to dashboard if already authenticated)
+// Public Route Guard (Redirects authenticated users by global role)
 const PublicOnlyRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { status, isAuthenticated } = useAuth();
+  const { status, isAuthenticated, isPlatformOwner } = useAuth();
 
   if (status === 'loading') {
     return (
@@ -71,38 +85,144 @@ const PublicOnlyRoute: React.FC<{ children: React.ReactNode }> = ({ children }) 
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return (
+      <Navigate
+        to={isPlatformOwner ? ROUTES.PLATFORM_ADMIN : ROUTES.DASHBOARD}
+        replace
+      />
+    );
   }
 
   return <>{children}</>;
 };
 
-// Dashboard Home Component
-const DashboardHome: React.FC = () => {
-  return (
-    <div>
-      <div style={{ marginBottom: '2rem' }}>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 700 }}>TarunaERP Overview</h1>
-        <p style={{ color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-          Welcome to the enterprise modular platform.
-        </p>
-      </div>
+export function shouldRedirectPlatformOwnerFromOnboarding(
+  isAuthenticated: boolean,
+  isPlatformOwner: boolean
+): boolean {
+  return Boolean(isAuthenticated && isPlatformOwner);
+}
 
+const NonPlatformOwnerRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { status, isAuthenticated, isPlatformOwner } = useAuth();
+
+  if (status === 'loading') {
+    return (
       <div
         style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-          gap: '1.5rem',
-          marginBottom: '2rem',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: '100vh',
+          backgroundColor: 'var(--bg-primary)',
         }}
       >
-        <StatsCard title="Total Revenue" value="$128,430" change="12.5%" isPositive={true} icon="💰" />
-        <StatsCard title="Active Modules" value="8" change="2" isPositive={true} icon="🧩" />
-        <StatsCard title="Pending Invoices" value="14" change="3.2%" isPositive={false} icon="📄" />
-        <StatsCard title="Active Users" value="1,240" change="8.4%" isPositive={true} icon="👥" />
+        <div style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Loading...</div>
       </div>
-    </div>
-  );
+    );
+  }
+
+  if (shouldRedirectPlatformOwnerFromOnboarding(isAuthenticated, isPlatformOwner)) {
+    return <Navigate to={ROUTES.PLATFORM_ADMIN} replace />;
+  }
+
+  return <>{children}</>;
+};
+
+const withModuleGuard = (
+  routes: RouteObject[],
+  productKey: 'ERP' | 'E-COMMERCE' | 'WEBSITE',
+  moduleKey: string
+): RouteObject[] =>
+  routes.map((route) => ({
+    ...route,
+    element: (
+      <RequireModule productKey={productKey} moduleKey={moduleKey}>
+        {route.element}
+      </RequireModule>
+    ),
+  }));
+
+// Role- & Workspace-Aware Landing Guard for `/dashboard`
+const WorkspaceDashboardEntry: React.FC = () => {
+  const { isPlatformOwner } = useAuth();
+  const activeOrgId = useOrganizationId();
+  const discoverableQuery = useDiscoverableOrganizations();
+
+  const reconciled =
+    !isPlatformOwner && discoverableQuery.isSuccess
+      ? reconcileUserOrganizationSelection({
+          discoverableOrgs: discoverableQuery.data || [],
+          storedActiveOrgId: activeOrgId,
+        })
+      : null;
+
+  useEffect(() => {
+    if (!reconciled) return;
+    if (reconciled.autoSelectOrgId && activeOrgId !== reconciled.autoSelectOrgId) {
+      setCurrentOrganizationId(reconciled.autoSelectOrgId);
+    } else if (reconciled.shouldClearStoredOrgId && activeOrgId !== null) {
+      setCurrentOrganizationId(null);
+    }
+  }, [reconciled, activeOrgId]);
+
+  if (isPlatformOwner) {
+    return <Navigate to={ROUTES.PLATFORM_ADMIN} replace />;
+  }
+
+  if (discoverableQuery.isLoading || discoverableQuery.isFetching) {
+    return (
+      <div style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+        Checking workspace access...
+      </div>
+    );
+  }
+
+  if (discoverableQuery.isError) {
+    return (
+      <Card style={{ padding: '1.5rem', maxWidth: '560px', margin: '2rem auto', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        <FeedbackAlert
+          variant="error"
+          title="Unable to verify workspace organizations"
+          message={extractApiError(
+            discoverableQuery.error,
+            'Failed to load your organization memberships.'
+          ).message}
+        />
+        <div>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => void discoverableQuery.refetch()}
+          >
+            Retry
+          </Button>
+        </div>
+      </Card>
+    );
+  }
+
+  if (reconciled) {
+    if (reconciled.scenario === 'NO_ORGANIZATIONS') {
+      return <Navigate to={ROUTES.ONBOARDING} replace />;
+    }
+    if (reconciled.scenario === 'SUSPENDED_OWNER_ONLY') {
+      return <Navigate to={ROUTES.PLATFORM_SUBSCRIPTION} replace />;
+    }
+    if (reconciled.scenario === 'MULTI_ACTIVE_ORG_NEEDS_SELECTION') {
+      return <Navigate to={ROUTES.PLATFORM_ORGANIZATIONS} replace />;
+    }
+    if (reconciled.autoSelectOrgId && activeOrgId !== reconciled.autoSelectOrgId) {
+      return (
+        <div style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+          Activating workspace...
+        </div>
+      );
+    }
+  }
+
+  return <TenantDashboardPage />;
 };
 
 export const router = createBrowserRouter([
@@ -159,6 +279,30 @@ export const router = createBrowserRouter([
       </PublicOnlyRoute>
     ),
   },
+  {
+    path: '/onboarding/modules',
+    element: (
+      <NonPlatformOwnerRoute>
+        <ModuleSelectionPage />
+      </NonPlatformOwnerRoute>
+    ),
+  },
+  ...onboardingRoutes.map((route) => ({
+    ...route,
+    element: <NonPlatformOwnerRoute>{route.element}</NonPlatformOwnerRoute>,
+  })),
+
+  // First-Time Organization Onboarding Route (Protected, Outside Workspace Shell)
+  {
+    path: '/app/onboarding',
+    element: (
+      <ProtectedRoute>
+        <NonPlatformOwnerRoute>
+          <OnboardingPage />
+        </NonPlatformOwnerRoute>
+      </ProtectedRoute>
+    ),
+  },
 
   // Authenticated ERP Application Shell (Direct Routes)
   {
@@ -170,16 +314,20 @@ export const router = createBrowserRouter([
     children: [
       {
         path: 'dashboard',
-        element: <DashboardHome />,
+        element: <WorkspaceDashboardEntry />,
       },
-      ...crmRoutes,
-      ...salesRoutes,
-      ...hrRoutes,
-      ...purchaseRoutes,
+      ...withModuleGuard(crmRoutes, 'ERP', 'crm'),
+      ...withModuleGuard(salesRoutes, 'ERP', 'sales'),
+      ...withModuleGuard(hrRoutes, 'ERP', 'hr'),
+      ...withModuleGuard(purchaseRoutes, 'ERP', 'purchase'),
       ...featureRoutes,
       {
         path: 'settings',
-        element: <SettingsPage />,
+        element: (
+          <RoutePermissionGuard permission="platform.settings.view">
+            <SettingsPage />
+          </RoutePermissionGuard>
+        ),
       },
     ],
   },
@@ -199,17 +347,21 @@ export const router = createBrowserRouter([
       },
       {
         path: 'dashboard',
-        element: <DashboardHome />,
+        element: <WorkspaceDashboardEntry />,
       },
-      ...crmRoutes,
-      ...salesRoutes,
-      ...hrRoutes,
-      ...purchaseRoutes,
+      ...withModuleGuard(crmRoutes, 'ERP', 'crm'),
+      ...withModuleGuard(salesRoutes, 'ERP', 'sales'),
+      ...withModuleGuard(hrRoutes, 'ERP', 'hr'),
+      ...withModuleGuard(purchaseRoutes, 'ERP', 'purchase'),
       ...platformRoutes,
       ...featureRoutes,
       {
         path: 'settings',
-        element: <SettingsPage />,
+        element: (
+          <RoutePermissionGuard permission="platform.settings.view">
+            <SettingsPage />
+          </RoutePermissionGuard>
+        ),
       },
     ],
   },

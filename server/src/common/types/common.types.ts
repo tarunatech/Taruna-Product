@@ -1,11 +1,15 @@
+import type { PlatformRole } from '../../database/schema';
+
 export interface AuthIdentity {
   userId: string;
   email: string;
+  platformRole: PlatformRole;
 }
 
 export interface AuthUserPayload {
   userId: string;
   email: string;
+  platformRole: PlatformRole;
   role?: string;
 }
 
@@ -15,6 +19,7 @@ export interface SafeUser {
   firstName: string;
   lastName: string;
   status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
+  platformRole: PlatformRole;
   emailVerifiedAt?: Date | string | null;
   lastLoginAt?: Date | string | null;
   createdAt: Date | string;

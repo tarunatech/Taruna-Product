@@ -19,12 +19,15 @@ import {
   CreateFollowupInput,
   UpdateFollowupInput,
   CRMDashboardMetrics,
+  CrmDashboardPeriod,
 } from '../types/crm.types';
 
 export const crmApi = {
   // 1. Dashboard
-  getDashboardMetrics: async (): Promise<CRMDashboardMetrics> => {
-    const response = await apiClient.get<ApiResponse<CRMDashboardMetrics>>('/crm/dashboard');
+  getDashboardMetrics: async (period?: CrmDashboardPeriod): Promise<CRMDashboardMetrics> => {
+    const response = await apiClient.get<ApiResponse<CRMDashboardMetrics>>('/crm/dashboard', {
+      params: period ? { period } : undefined,
+    });
     return response.data.data;
   },
 

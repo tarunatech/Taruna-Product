@@ -1,22 +1,59 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { loginSchema } from '../schemas/authSchema';
 import { useAuth } from '../hooks/useAuth';
+import { normalizeClientPlatformRole } from '../hooks/platformRoleAccess';
+import {
+  reconcileUserOrganizationSelection,
+  resolvePlatformOwnerPostLoginPath,
+} from '../utils/onboardingRouting';
 import { ROUTES } from '@/constants/routes';
+import { getCurrentOrganizationId, setCurrentOrganizationId } from '@/app/api/apiClient';
+import { organizationApi } from '@/features/platform/api/organizationApi';
+import { FeedbackAlert } from '@/components/ui/FeedbackAlert';
+import { extractApiError } from '@/utils/apiError';
+
+interface LoginLocationState {
+  registrationSuccess?: boolean;
+  registeredEmail?: string;
+  from?: {
+    pathname?: string;
+    search?: string;
+  };
+}
 
 export const LoginForm: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const queryClient = useQueryClient();
   const { login, isLoggingIn } = useAuth();
-  const [email, setEmail] = useState('');
+
+  const locationState = (location.state as LoginLocationState | null) || null;
+  const initialEmail =
+    typeof locationState?.registeredEmail === 'string' ? locationState.registeredEmail : '';
+
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [showRegistrationSuccess, setShowRegistrationSuccess] = useState(
+    Boolean(locationState?.registrationSuccess)
+  );
+  const [isResolvingPostLogin, setIsResolvingPostLogin] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
+
+  const rawIntendedPath = locationState?.from?.pathname
+    ? `${locationState.from.pathname}${locationState.from.search || ''}`
+    : null;
+
+  const isBusy = isLoggingIn || isResolvingPostLogin;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
+    setShowRegistrationSuccess(false);
 
     const result = loginSchema.safeParse({ email, password });
     if (!result.success) {
@@ -29,45 +66,91 @@ export const LoginForm: React.FC = () => {
     }
 
     try {
-      await login({ email, password });
-      navigate('/dashboard', { replace: true });
-    } catch (err: any) {
-      setErrors({
-        form:
-          err.response?.data?.error?.message ||
-          err.response?.data?.message ||
-          'Login failed. Please check credentials.',
+      const authData = await login({
+        email: result.data.email,
+        password: result.data.password,
       });
+
+      const role = normalizeClientPlatformRole(authData.user?.platformRole);
+      if (role === 'PLATFORM_OWNER') {
+        setCurrentOrganizationId(null);
+        navigate(resolvePlatformOwnerPostLoginPath(rawIntendedPath), { replace: true });
+        return;
+      }
+
+      setIsResolvingPostLogin(true);
+      try {
+        const discoverableOrgs = await organizationApi.listDiscoverable();
+        queryClient.setQueryData(['tenant', 'organizations', 'discoverable'], discoverableOrgs);
+
+        const reconciled = reconcileUserOrganizationSelection({
+          discoverableOrgs,
+          storedActiveOrgId: getCurrentOrganizationId(),
+          intendedPath: rawIntendedPath,
+        });
+
+        if (reconciled.shouldClearStoredOrgId) {
+          setCurrentOrganizationId(null);
+        }
+
+        if (reconciled.autoSelectOrgId) {
+          const verifiedOrg = await organizationApi.getById(reconciled.autoSelectOrgId);
+          if (verifiedOrg.status === 'ACTIVE') {
+            setCurrentOrganizationId(verifiedOrg.id);
+            queryClient.invalidateQueries({ queryKey: ['me', 'permissions'] });
+            queryClient.invalidateQueries({ queryKey: ['me', 'entitlements'] });
+            queryClient.invalidateQueries({ queryKey: ['platform'] });
+            queryClient.invalidateQueries({ queryKey: ['crm'] });
+            queryClient.invalidateQueries({ queryKey: ['sales'] });
+            queryClient.invalidateQueries({ queryKey: ['hr'] });
+            queryClient.invalidateQueries({ queryKey: ['purchase'] });
+          }
+        } else {
+          queryClient.invalidateQueries({ queryKey: ['me', 'entitlements'] });
+        }
+
+        navigate(reconciled.nextPath, { replace: true });
+      } catch {
+        // Fallback safely to workspace resolver if discovery fails transiently
+        navigate(ROUTES.DASHBOARD, { replace: true });
+      } finally {
+        setIsResolvingPostLogin(false);
+      }
+    } catch (err: unknown) {
+      const parsed = extractApiError(err, 'Login failed. Please check your credentials.');
+      setErrors({ form: parsed.message });
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', width: '100%' }}>
+    <form
+      onSubmit={handleSubmit}
+      style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', width: '100%' }}
+    >
+      {showRegistrationSuccess && (
+        <FeedbackAlert
+          variant="success"
+          message="Account created successfully. Please sign in."
+          onDismiss={() => setShowRegistrationSuccess(false)}
+        />
+      )}
+
       {errors.form && (
-        <div
-          style={{
-            padding: '0.6rem 0.8rem',
-            backgroundColor: 'var(--danger-light)',
-            color: 'var(--danger)',
-            borderRadius: '10px',
-            fontSize: '0.82rem',
-            border: '1px solid rgba(220, 38, 38, 0.2)',
-          }}
-        >
-          {errors.form}
-        </div>
+        <FeedbackAlert variant="error" message={errors.form} />
       )}
 
       {/* Email Field */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-        <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#242424' }}>
+        <label htmlFor="login-email" style={{ fontSize: '0.8rem', fontWeight: 600, color: '#242424' }}>
           Email Address
         </label>
         <div className={`auth-input-wrap ${errors.email ? 'has-error' : ''}`}>
           <Mail size={15} color="#858585" style={{ flexShrink: 0, marginRight: '0.55rem' }} />
           <input
+            id="login-email"
             type="email"
-            placeholder="admin@tarunaerp.com"
+            placeholder="name@company.com"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -88,14 +171,16 @@ export const LoginForm: React.FC = () => {
 
       {/* Password Field */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-        <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#242424' }}>
+        <label htmlFor="login-password" style={{ fontSize: '0.8rem', fontWeight: 600, color: '#242424' }}>
           Password
         </label>
         <div className={`auth-input-wrap ${errors.password ? 'has-error' : ''}`}>
           <Lock size={15} color="#858585" style={{ flexShrink: 0, marginRight: '0.55rem' }} />
           <input
+            id="login-password"
             type={showPassword ? 'text' : 'password'}
             placeholder="••••••••"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -180,7 +265,7 @@ export const LoginForm: React.FC = () => {
       {/* Primary Dark Charcoal Sign In Button */}
       <button
         type="submit"
-        disabled={isLoggingIn}
+        disabled={isBusy}
         style={{
           position: 'relative',
           width: '100%',
@@ -191,8 +276,8 @@ export const LoginForm: React.FC = () => {
           borderRadius: '10px',
           fontSize: '0.88rem',
           fontWeight: 600,
-          cursor: isLoggingIn ? 'not-allowed' : 'pointer',
-          opacity: isLoggingIn ? 0.7 : 1,
+          cursor: isBusy ? 'not-allowed' : 'pointer',
+          opacity: isBusy ? 0.7 : 1,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -200,8 +285,8 @@ export const LoginForm: React.FC = () => {
           transition: 'opacity 0.2s ease',
         }}
       >
-        <span>{isLoggingIn ? 'Signing In...' : 'Sign In'}</span>
-        {!isLoggingIn && (
+        <span>{isBusy ? 'Signing In...' : 'Sign In'}</span>
+        {!isBusy && (
           <ArrowRight
             size={15}
             color="#D5F58A"

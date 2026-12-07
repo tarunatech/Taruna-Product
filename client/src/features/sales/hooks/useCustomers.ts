@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOrganizationId } from '@/app/api/apiClient';
+import { invalidateDashboardSummaries } from '@/features/dashboard/utils/dashboardInvalidation';
 import { customersApi } from '../api/customersApi';
 import {
   CreateCustomerInput,
@@ -7,27 +8,31 @@ import {
   UpdateCustomerInput,
 } from '../types/sales.types';
 
-export const useCustomers = (params?: {
-  page?: number;
-  limit?: number;
-  search?: string;
-  status?: CustomerStatus;
-  city?: string;
-  country?: string;
-}) => {
+export const useCustomers = (
+  params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: CustomerStatus;
+    city?: string;
+    country?: string;
+  },
+  options?: { enabled?: boolean }
+) => {
   const orgId = useOrganizationId();
   const queryClient = useQueryClient();
 
   const listQuery = useQuery({
     queryKey: ['sales', 'customers', orgId, params],
     queryFn: () => customersApi.getAll(params),
-    enabled: !!orgId,
+    enabled: Boolean(orgId) && (options?.enabled ?? true),
   });
 
   const createMutation = useMutation({
     mutationFn: (input: CreateCustomerInput) => customersApi.create(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales', 'customers', orgId] });
+      invalidateDashboardSummaries(queryClient, 'sales', orgId);
     },
   });
 
@@ -35,6 +40,7 @@ export const useCustomers = (params?: {
     mutationFn: (input: UpdateCustomerInput) => customersApi.update(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales', 'customers', orgId] });
+      invalidateDashboardSummaries(queryClient, 'sales', orgId);
     },
   });
 
@@ -42,6 +48,7 @@ export const useCustomers = (params?: {
     mutationFn: (id: string) => customersApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales', 'customers', orgId] });
+      invalidateDashboardSummaries(queryClient, 'sales', orgId);
     },
   });
 

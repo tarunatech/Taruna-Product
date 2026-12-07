@@ -120,7 +120,7 @@ export const OrganizationSwitcher: React.FC = () => {
                   key={org.id}
                   type="button"
                   onClick={() => {
-                    switchOrganization(org.id);
+                    void switchOrganization(org.id).catch(() => {});
                     setOpen(false);
                   }}
                   style={{

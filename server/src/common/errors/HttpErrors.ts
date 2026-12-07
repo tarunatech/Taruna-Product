@@ -15,8 +15,11 @@ export class UnauthorizedError extends AppError {
 }
 
 export class ForbiddenError extends AppError {
-  constructor(message: string = 'Access denied: insufficient permissions') {
-    super(message, HttpStatus.FORBIDDEN, StandardErrorCode.FORBIDDEN, true);
+  constructor(
+    message: string = 'Access denied: insufficient permissions',
+    code: string = StandardErrorCode.FORBIDDEN
+  ) {
+    super(message, HttpStatus.FORBIDDEN, code, true);
   }
 }
 
@@ -45,8 +48,22 @@ export class RateLimitError extends AppError {
 }
 
 export class InternalServerError extends AppError {
-  constructor(message: string = 'An unexpected internal server error occurred') {
-    super(message, HttpStatus.INTERNAL_SERVER_ERROR, StandardErrorCode.INTERNAL_SERVER_ERROR, false);
+  constructor(
+    message: string = 'An unexpected internal server error occurred',
+    code: string = StandardErrorCode.INTERNAL_SERVER_ERROR
+  ) {
+    super(message, HttpStatus.INTERNAL_SERVER_ERROR, code, false);
+  }
+}
+
+export class SubscriptionIntegrityError extends AppError {
+  constructor(message: string = 'Organization subscription state failed integrity verification') {
+    super(
+      message,
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      StandardErrorCode.SUBSCRIPTION_INTEGRITY_ERROR,
+      false
+    );
   }
 }
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Shield, Lock } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+import { usePermissions } from '@/features/auth/hooks/usePermissions';
 import { Permission, Role } from '../../types/platform.types';
 
 interface RolePermissionMatrixProps {
@@ -47,7 +48,8 @@ export const RolePermissionMatrix: React.FC<RolePermissionMatrixProps> = ({
     return groups;
   }, [catalog]);
 
-  const isLocked = role?.slug === 'owner';
+  const { isOwner } = usePermissions();
+  const isLocked = role?.slug === 'owner' || (Boolean(role?.isSystem) && !isOwner);
 
   const toggleKey = (key: string) => {
     if (isLocked) return;

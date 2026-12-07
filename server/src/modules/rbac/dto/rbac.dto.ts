@@ -61,5 +61,6 @@ export interface UserEffectivePermissionsDto {
   userId: string;
   organizationId: string;
   roles: string[];
+  roleSlugs?: string[];
   permissions: string[];
 }

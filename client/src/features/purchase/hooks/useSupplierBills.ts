@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOrganizationId } from '@/app/api/apiClient';
+import { invalidateDashboardSummaries } from '@/features/dashboard/utils/dashboardInvalidation';
 import { supplierBillsApi } from '../api/supplierBillsApi';
 import {
   CreateSupplierBillInput,
@@ -34,6 +35,7 @@ export const useSupplierBills = (
     mutationFn: (input: CreateSupplierBillInput) => supplierBillsApi.create(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchase', 'bills', orgId] });
+      invalidateDashboardSummaries(queryClient, 'purchase', orgId);
     },
   });
 
@@ -41,6 +43,7 @@ export const useSupplierBills = (
     mutationFn: (input: UpdateSupplierBillInput) => supplierBillsApi.update(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchase', 'bills', orgId] });
+      invalidateDashboardSummaries(queryClient, 'purchase', orgId);
     },
   });
 
@@ -49,6 +52,7 @@ export const useSupplierBills = (
       supplierBillsApi.updateStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchase', 'bills', orgId] });
+      invalidateDashboardSummaries(queryClient, 'purchase', orgId);
     },
   });
 
@@ -56,6 +60,7 @@ export const useSupplierBills = (
     mutationFn: (input: RecordBillPaymentInput) => supplierBillsApi.recordPayment(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchase', 'bills', orgId] });
+      invalidateDashboardSummaries(queryClient, 'purchase', orgId);
     },
   });
 
@@ -63,6 +68,7 @@ export const useSupplierBills = (
     mutationFn: (id: string) => supplierBillsApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchase', 'bills', orgId] });
+      invalidateDashboardSummaries(queryClient, 'purchase', orgId);
     },
   });
 

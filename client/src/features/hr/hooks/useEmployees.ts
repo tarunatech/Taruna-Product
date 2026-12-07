@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOrganizationId } from '@/app/api/apiClient';
+import { invalidateDashboardSummaries } from '@/features/dashboard/utils/dashboardInvalidation';
 import { employeesApi } from '../api/employeesApi';
 import {
   CreateEmployeeInput,
@@ -33,6 +34,7 @@ export const useEmployees = (
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hr', 'employees', orgId] });
       queryClient.invalidateQueries({ queryKey: ['hr', 'departments', orgId] });
+      invalidateDashboardSummaries(queryClient, 'hr', orgId);
     },
   });
 
@@ -41,6 +43,7 @@ export const useEmployees = (
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hr', 'employees', orgId] });
       queryClient.invalidateQueries({ queryKey: ['hr', 'departments', orgId] });
+      invalidateDashboardSummaries(queryClient, 'hr', orgId);
     },
   });
 
@@ -49,6 +52,7 @@ export const useEmployees = (
       employeesApi.updateStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hr', 'employees', orgId] });
+      invalidateDashboardSummaries(queryClient, 'hr', orgId);
     },
   });
 
@@ -57,6 +61,7 @@ export const useEmployees = (
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hr', 'employees', orgId] });
       queryClient.invalidateQueries({ queryKey: ['hr', 'departments', orgId] });
+      invalidateDashboardSummaries(queryClient, 'hr', orgId);
     },
   });
 

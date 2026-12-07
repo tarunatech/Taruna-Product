@@ -10,13 +10,14 @@ export class AuthMapper {
       firstName: user.firstName,
       lastName: user.lastName,
       status: user.status,
+      platformRole: user.platformRole,
       emailVerifiedAt: user.emailVerifiedAt,
       lastLoginAt: user.lastLoginAt,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
       // Backward compatibility aliases
       name: fullName || user.email,
-      role: 'USER',
+      role: user.platformRole,
     };
   }
 }

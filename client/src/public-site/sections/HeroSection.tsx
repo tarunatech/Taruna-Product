@@ -62,7 +62,7 @@ export const HeroSection: React.FC = () => {
             marginBottom: '3rem',
           }}
         >
-          <Link to="/register" className="pub-btn pub-btn-primary pub-btn-lg">
+          <Link to="/onboarding/apps" className="pub-btn pub-btn-primary pub-btn-lg">
             <span>Start Free</span>
             <ArrowRight size={18} />
           </Link>

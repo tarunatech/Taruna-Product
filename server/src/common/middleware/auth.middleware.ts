@@ -23,10 +23,13 @@ export const requireAuth = (req: Request, res: Response, next: NextFunction) => 
     req.auth = {
       userId: decoded.sub,
       email: decoded.email,
+      platformRole: decoded.platformRole,
     };
     req.user = {
       userId: decoded.sub,
       email: decoded.email,
+      platformRole: decoded.platformRole,
+      role: decoded.platformRole,
     };
 
     next();

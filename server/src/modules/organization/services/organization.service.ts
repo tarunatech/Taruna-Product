@@ -1,10 +1,19 @@
 import { OrganizationRepository } from '../repositories/organization.repository';
 import {
   CreateOrganizationDto,
+  DiscoverableUserOrganizationDto,
   OrganizationResponseDto,
   UserOrganizationDto,
 } from '../dto/organization.dto';
 import { ConflictError, NotFoundError, ForbiddenError } from '../../../common/errors/HttpErrors';
+import {
+  getOrganizationSubscriptionHistory,
+  getOrganizationSubscriptionSummary,
+  OrganizationSubscriptionSummaryDto,
+  SubscriptionSummaryOptions,
+  TenantSubscriptionHistoryOptions,
+  TenantSubscriptionHistoryResultDto,
+} from '../../../platform/subscriptions/subscriptionSummary.service';
 
 export class OrganizationService {
   constructor(private orgRepo: OrganizationRepository = new OrganizationRepository()) {}
@@ -49,7 +58,8 @@ export class OrganizationService {
         timezone: data.timezone || 'UTC',
         status: 'ACTIVE',
       },
-      userId
+      userId,
+      data.selectedModules ? { selectedEntitlements: data.selectedModules } : undefined
     );
 
     return {
@@ -64,8 +74,30 @@ export class OrganizationService {
     };
   }
 
-  async getUserOrganizations(userId: string): Promise<UserOrganizationDto[]> {
-    return this.orgRepo.findUserOrganizations(userId);
+  async getUserOrganizations(userId: string): Promise<UserOrganizationDto[]>;
+  async getUserOrganizations(
+    userId: string,
+    options: { includeSuspendedOwnerOrgs?: boolean }
+  ): Promise<DiscoverableUserOrganizationDto[]>;
+  async getUserOrganizations(
+    userId: string,
+    options: { includeSuspendedOwnerOrgs?: boolean } = {}
+  ): Promise<DiscoverableUserOrganizationDto[]> {
+    return this.orgRepo.findUserOrganizations(userId, options);
+  }
+
+  async getOrganizationSubscriptionSummary(
+    organizationId: string,
+    options?: SubscriptionSummaryOptions
+  ): Promise<OrganizationSubscriptionSummaryDto> {
+    return getOrganizationSubscriptionSummary(organizationId, options);
+  }
+
+  async getOrganizationSubscriptionHistory(
+    organizationId: string,
+    options?: TenantSubscriptionHistoryOptions
+  ): Promise<TenantSubscriptionHistoryResultDto> {
+    return getOrganizationSubscriptionHistory(organizationId, options);
   }
 
   async getOrganizationById(

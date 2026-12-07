@@ -1,4 +1,5 @@
 import { RouteObject } from 'react-router-dom';
+import { RoutePermissionGuard } from '@/components/common/RequirePermission';
 import { CrmDashboardPage } from './pages/CrmDashboardPage';
 import { LeadsPage } from './pages/LeadsPage';
 import { LeadDetailPage } from './pages/LeadDetailPage';
@@ -10,30 +11,58 @@ import { FollowupsPage } from './pages/FollowupsPage';
 export const crmRoutes: RouteObject[] = [
   {
     path: 'crm',
-    element: <CrmDashboardPage />,
+    element: (
+      <RoutePermissionGuard permission="crm.dashboard.view">
+        <CrmDashboardPage />
+      </RoutePermissionGuard>
+    ),
   },
   {
     path: 'crm/leads',
-    element: <LeadsPage />,
+    element: (
+      <RoutePermissionGuard permission="crm.leads.view">
+        <LeadsPage />
+      </RoutePermissionGuard>
+    ),
   },
   {
     path: 'crm/leads/:id',
-    element: <LeadDetailPage />,
+    element: (
+      <RoutePermissionGuard permission="crm.leads.view">
+        <LeadDetailPage />
+      </RoutePermissionGuard>
+    ),
   },
   {
     path: 'crm/opportunities',
-    element: <OpportunitiesPage />,
+    element: (
+      <RoutePermissionGuard permission="crm.opportunities.view">
+        <OpportunitiesPage />
+      </RoutePermissionGuard>
+    ),
   },
   {
     path: 'crm/contacts',
-    element: <ContactsPage />,
+    element: (
+      <RoutePermissionGuard permission="crm.contacts.view">
+        <ContactsPage />
+      </RoutePermissionGuard>
+    ),
   },
   {
     path: 'crm/activities',
-    element: <ActivitiesPage />,
+    element: (
+      <RoutePermissionGuard permission="crm.activities.view">
+        <ActivitiesPage />
+      </RoutePermissionGuard>
+    ),
   },
   {
     path: 'crm/followups',
-    element: <FollowupsPage />,
+    element: (
+      <RoutePermissionGuard permission="crm.followups.view">
+        <FollowupsPage />
+      </RoutePermissionGuard>
+    ),
   },
 ];

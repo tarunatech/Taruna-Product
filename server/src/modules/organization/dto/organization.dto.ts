@@ -18,3 +18,14 @@ export interface UserOrganizationDto extends OrganizationResponseDto {
   membershipStatus: string;
   joinedAt: Date | string;
 }
+
+export interface SuspendedOwnerOrganizationDto {
+  id: string;
+  name: string;
+  slug: string;
+  status: string;
+}
+
+export type DiscoverableUserOrganizationDto =
+  | UserOrganizationDto
+  | SuspendedOwnerOrganizationDto;

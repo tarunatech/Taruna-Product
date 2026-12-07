@@ -14,6 +14,7 @@ import {
   ForbiddenError,
 } from '../../../common/errors/HttpErrors';
 import { PermissionRegistry } from '../../../platform/rbac/permissionRegistry';
+import { PRIVILEGED_ROLE_SLUGS, SYSTEM_ROLE_SLUGS } from '../../../platform/rbac/systemRoles';
 import { db } from '../../../database/db';
 
 export class RbacService {
@@ -153,18 +154,33 @@ export class RbacService {
     };
   }
 
+  private async isActorOwner(
+    actorUserId: string | undefined,
+    organizationId: string
+  ): Promise<boolean> {
+    if (!actorUserId) return false;
+    const actorRoles = await this.rbacRepo.getUserRoles(actorUserId, organizationId);
+    return actorRoles.some((r) => r.slug === SYSTEM_ROLE_SLUGS.OWNER);
+  }
+
   async updateRole(
     id: string,
     organizationId: string,
-    data: UpdateRoleDto
+    data: UpdateRoleDto,
+    actorUserId?: string
   ): Promise<RoleResponseDto> {
     const role = await this.rbacRepo.findRoleById(id, organizationId);
     if (!role) {
       throw new NotFoundError('Role not found in this organization');
     }
 
-    if (role.isSystem && data.name && data.name !== role.name) {
-      throw new BadRequestError('System role names cannot be modified');
+    if (role.isSystem) {
+      if (actorUserId && !(await this.isActorOwner(actorUserId, organizationId))) {
+        throw new ForbiddenError('Only an organization Owner can modify system roles');
+      }
+      if (data.name && data.name !== role.name) {
+        throw new BadRequestError('System role names cannot be modified');
+      }
     }
 
     const updated = await this.rbacRepo.updateRole(id, organizationId, {
@@ -213,11 +229,20 @@ export class RbacService {
   async setRolePermissions(
     roleId: string,
     organizationId: string,
-    permissionKeys: string[]
+    permissionKeys: string[],
+    actorUserId?: string
   ): Promise<RoleResponseDto> {
     const role = await this.rbacRepo.findRoleById(roleId, organizationId);
     if (!role) {
       throw new NotFoundError('Role not found in this organization');
+    }
+
+    if (role.slug === SYSTEM_ROLE_SLUGS.OWNER) {
+      throw new ForbiddenError('Owner system role permissions cannot be modified');
+    }
+
+    if (role.isSystem && !(await this.isActorOwner(actorUserId, organizationId))) {
+      throw new ForbiddenError('Only an organization Owner can modify system role permissions');
     }
 
     await PermissionRegistry.syncToDatabase();
@@ -303,7 +328,8 @@ export class RbacService {
   async assignRoleToMember(
     membershipId: string,
     roleId: string,
-    organizationId: string
+    organizationId: string,
+    actorUserId?: string
   ): Promise<OrganizationMemberResponseDto> {
     const membership = await this.rbacRepo.findMembershipById(membershipId, organizationId);
     if (!membership) {
@@ -313,6 +339,13 @@ export class RbacService {
     const role = await this.rbacRepo.findRoleById(roleId, organizationId);
     if (!role) {
       throw new BadRequestError('Role not found or does not belong to this organization');
+    }
+
+    if (PRIVILEGED_ROLE_SLUGS.has(role.slug)) {
+      const owner = await this.isActorOwner(actorUserId, organizationId);
+      if (!owner) {
+        throw new ForbiddenError(`Only an organization Owner can assign the ${role.name} role`);
+      }
     }
 
     await this.rbacRepo.assignRoleToMember(membershipId, roleId);
@@ -322,7 +355,8 @@ export class RbacService {
   async removeRoleFromMember(
     membershipId: string,
     roleId: string,
-    organizationId: string
+    organizationId: string,
+    actorUserId?: string
   ): Promise<OrganizationMemberResponseDto> {
     const membership = await this.rbacRepo.findMembershipById(membershipId, organizationId);
     if (!membership) {
@@ -334,8 +368,15 @@ export class RbacService {
       throw new BadRequestError('Role not found or does not belong to this organization');
     }
 
+    if (PRIVILEGED_ROLE_SLUGS.has(role.slug)) {
+      const owner = await this.isActorOwner(actorUserId, organizationId);
+      if (!owner) {
+        throw new ForbiddenError(`Only an organization Owner can remove the ${role.name} role`);
+      }
+    }
+
     // Owner Protection Rule: Cannot remove the last active Owner role from the organization
-    if (role.slug === 'owner') {
+    if (role.slug === SYSTEM_ROLE_SLUGS.OWNER) {
       const activeOwners = await this.rbacRepo.countActiveOwners(organizationId);
       if (activeOwners <= 1) {
         throw new BadRequestError(
@@ -359,13 +400,16 @@ export class RbacService {
     userId: string,
     organizationId: string
   ): Promise<UserEffectivePermissionsDto> {
-    const roles = await this.rbacRepo.getUserRoleNames(userId, organizationId);
-    const permissions = await this.rbacRepo.getEffectivePermissions(userId, organizationId);
+    const [userRoles, permissions] = await Promise.all([
+      this.rbacRepo.getUserRoles(userId, organizationId),
+      this.rbacRepo.getEffectivePermissions(userId, organizationId),
+    ]);
 
     return {
       userId,
       organizationId,
-      roles,
+      roles: userRoles.map((r) => r.name),
+      roleSlugs: userRoles.map((r) => r.slug),
       permissions,
     };
   }

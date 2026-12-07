@@ -1,5 +1,5 @@
 import { RouteObject } from 'react-router-dom';
-import { RequirePermission } from '@/components/common/RequirePermission';
+import { RoutePermissionGuard } from '@/components/common/RequirePermission';
 import { PurchaseDashboardPage } from './pages/PurchaseDashboardPage';
 import { SuppliersPage } from './pages/SuppliersPage';
 import { PurchaseRequestsPage } from './pages/PurchaseRequestsPage';
@@ -7,17 +7,13 @@ import { PurchaseOrdersPage } from './pages/PurchaseOrdersPage';
 import { ReceiptsPage } from './pages/ReceiptsPage';
 import { SupplierBillsPage } from './pages/SupplierBillsPage';
 
-const AccessDenied = () => (
-  <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
-    You do not have permission to view this Purchase module.
-  </div>
-);
+const PURCHASE_ACCESS_DENIED_MESSAGE = 'You do not have permission to access this Purchase module view.';
 
 export const purchaseRoutes: RouteObject[] = [
   {
     path: 'purchase',
     element: (
-      <RequirePermission
+      <RoutePermissionGuard
         anyPermission={[
           'purchase.supplier.view',
           'purchase.request.view',
@@ -25,50 +21,50 @@ export const purchaseRoutes: RouteObject[] = [
           'purchase.receipt.view',
           'purchase.bill.view',
         ]}
-        fallback={<AccessDenied />}
+        message={PURCHASE_ACCESS_DENIED_MESSAGE}
       >
         <PurchaseDashboardPage />
-      </RequirePermission>
+      </RoutePermissionGuard>
     ),
   },
   {
     path: 'purchase/suppliers',
     element: (
-      <RequirePermission permission="purchase.supplier.view" fallback={<AccessDenied />}>
+      <RoutePermissionGuard permission="purchase.supplier.view" message={PURCHASE_ACCESS_DENIED_MESSAGE}>
         <SuppliersPage />
-      </RequirePermission>
+      </RoutePermissionGuard>
     ),
   },
   {
     path: 'purchase/requests',
     element: (
-      <RequirePermission permission="purchase.request.view" fallback={<AccessDenied />}>
+      <RoutePermissionGuard permission="purchase.request.view" message={PURCHASE_ACCESS_DENIED_MESSAGE}>
         <PurchaseRequestsPage />
-      </RequirePermission>
+      </RoutePermissionGuard>
     ),
   },
   {
     path: 'purchase/orders',
     element: (
-      <RequirePermission permission="purchase.order.view" fallback={<AccessDenied />}>
+      <RoutePermissionGuard permission="purchase.order.view" message={PURCHASE_ACCESS_DENIED_MESSAGE}>
         <PurchaseOrdersPage />
-      </RequirePermission>
+      </RoutePermissionGuard>
     ),
   },
   {
     path: 'purchase/receipts',
     element: (
-      <RequirePermission permission="purchase.receipt.view" fallback={<AccessDenied />}>
+      <RoutePermissionGuard permission="purchase.receipt.view" message={PURCHASE_ACCESS_DENIED_MESSAGE}>
         <ReceiptsPage />
-      </RequirePermission>
+      </RoutePermissionGuard>
     ),
   },
   {
     path: 'purchase/bills',
     element: (
-      <RequirePermission permission="purchase.bill.view" fallback={<AccessDenied />}>
+      <RoutePermissionGuard permission="purchase.bill.view" message={PURCHASE_ACCESS_DENIED_MESSAGE}>
         <SupplierBillsPage />
-      </RequirePermission>
+      </RoutePermissionGuard>
     ),
   },
 ];

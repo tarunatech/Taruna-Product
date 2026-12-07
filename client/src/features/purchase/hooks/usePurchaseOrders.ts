@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOrganizationId } from '@/app/api/apiClient';
+import { invalidateDashboardSummaries } from '@/features/dashboard/utils/dashboardInvalidation';
 import { purchaseOrdersApi } from '../api/purchaseOrdersApi';
 import {
   CreatePurchaseOrderInput,
@@ -33,6 +34,7 @@ export const usePurchaseOrders = (
     mutationFn: (input: CreatePurchaseOrderInput) => purchaseOrdersApi.create(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchase', 'orders', orgId] });
+      invalidateDashboardSummaries(queryClient, 'purchase', orgId);
     },
   });
 
@@ -40,6 +42,7 @@ export const usePurchaseOrders = (
     mutationFn: (input: UpdatePurchaseOrderInput) => purchaseOrdersApi.update(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchase', 'orders', orgId] });
+      invalidateDashboardSummaries(queryClient, 'purchase', orgId);
     },
   });
 
@@ -48,6 +51,7 @@ export const usePurchaseOrders = (
       purchaseOrdersApi.updateStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchase', 'orders', orgId] });
+      invalidateDashboardSummaries(queryClient, 'purchase', orgId);
     },
   });
 
@@ -55,6 +59,7 @@ export const usePurchaseOrders = (
     mutationFn: (id: string) => purchaseOrdersApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchase', 'orders', orgId] });
+      invalidateDashboardSummaries(queryClient, 'purchase', orgId);
     },
   });
 

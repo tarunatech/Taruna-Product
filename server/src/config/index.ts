@@ -44,6 +44,14 @@ export interface AuthConfig {
   refreshCookieMaxAgeMs: number;
 }
 
+export interface SubscriptionRawConfig {
+  enforcementEnabled: boolean;
+  trialDays?: string;
+  currency?: string;
+  supportedCurrencies?: string;
+  trialModules?: string;
+}
+
 export interface Config {
   app: AppConfig;
   database: DatabaseConfig;
@@ -51,6 +59,7 @@ export interface Config {
   logging: LoggingConfig;
   security: SecurityConfig;
   auth: AuthConfig;
+  subscription: SubscriptionRawConfig;
 }
 
 export const config: Config = {
@@ -100,6 +109,13 @@ export const config: Config = {
     jwtRefreshExpiresIn: rawEnv.JWT_REFRESH_EXPIRES_IN || '7d',
     refreshCookieName: rawEnv.REFRESH_COOKIE_NAME || 'refreshToken',
     refreshCookieMaxAgeMs: 7 * 24 * 60 * 60 * 1000, // 7 days in milliseconds
+  },
+  subscription: {
+    enforcementEnabled: rawEnv.SUBSCRIPTION_ENFORCEMENT_ENABLED === 'true',
+    trialDays: rawEnv.SUBSCRIPTION_TRIAL_DAYS,
+    currency: rawEnv.SUBSCRIPTION_CURRENCY,
+    supportedCurrencies: rawEnv.SUBSCRIPTION_SUPPORTED_CURRENCIES,
+    trialModules: rawEnv.SUBSCRIPTION_TRIAL_MODULES,
   },
 };
 

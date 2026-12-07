@@ -38,7 +38,12 @@ export class RoleController {
   update = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const orgId = req.context!.organizationId;
-      const result = await this.rbacService.updateRole(req.params.id, orgId, req.body);
+      const result = await this.rbacService.updateRole(
+        req.params.id,
+        orgId,
+        req.body,
+        req.context!.userId
+      );
       return ApiResponse.success(res, result, 'Role updated successfully');
     } catch (error) {
       next(error);
@@ -61,7 +66,8 @@ export class RoleController {
       const result = await this.rbacService.setRolePermissions(
         req.params.id,
         orgId,
-        req.body.permissions
+        req.body.permissions,
+        req.context!.userId
       );
       return ApiResponse.success(res, result, 'Role permissions updated successfully');
     } catch (error) {

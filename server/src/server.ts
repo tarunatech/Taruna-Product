@@ -7,6 +7,7 @@ import {
   bootstrapPlatformModules,
   shutdownPlatformModules,
 } from './platform/modules/bootstrap/moduleBootstrap';
+import { PermissionRegistry } from './platform/rbac/permissionRegistry';
 
 export const startServer = async (): Promise<Server> => {
   const app = createApp();
@@ -16,11 +17,26 @@ export const startServer = async (): Promise<Server> => {
   if (dbHealth.ok) {
     logger.info(`✅ PostgreSQL connected successfully (latency: ${dbHealth.latencyMs}ms)`);
   } else {
-    logger.warn(`⚠️ PostgreSQL connection check failed on startup: ${dbHealth.error}`);
+    const message = `PostgreSQL connection check failed on startup: ${dbHealth.error}`;
+    logger.error(`❌ ${message}`);
+    throw new Error(message);
   }
 
   // 2. Initialize Platform Modules in topological dependency order
   await bootstrapPlatformModules();
+
+  // 3. Synchronize Permission Registry catalog to database before accepting traffic
+  try {
+    await PermissionRegistry.syncToDatabase();
+    logger.info(
+      `🔐 Permission Registry synchronized (${PermissionRegistry.getRegistered().length} permissions).`
+    );
+  } catch (syncErr: any) {
+    logger.error('❌ Failed to synchronize Permission Registry on startup:', {
+      error: syncErr?.message,
+    });
+    throw syncErr;
+  }
 
   // 3. Start HTTP server
   const server = app.listen(config.app.port, () => {

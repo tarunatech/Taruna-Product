@@ -8,6 +8,7 @@ import { ApiResponse } from '../../../common/responses/apiResponse';
 import { asyncHandler } from '../../../common/utils/asyncHandler';
 import { requireAuth } from '../../../common/middleware/auth.middleware';
 import { requireOrganization } from '../../../common/middleware/organizationContext.middleware';
+import { requireAnyPermission } from '../../../common/middleware/rbac.middleware';
 import { ModuleNotFoundError } from '../errors/moduleErrors';
 
 const router = Router();
@@ -18,10 +19,11 @@ router.use(requireOrganization);
 
 /**
  * GET /api/v1/platform/modules
- * Lists all registered modules and their current runtime statuses
+ * Lists all registered modules and their current runtime statuses for organization discovery
  */
 router.get(
   '/',
+  requireAnyPermission(['platform.organization.view', 'platform.settings.view']),
   asyncHandler(async (_req: Request, res: Response) => {
     const modules = platformModuleRegistry.listStatuses();
     return ApiResponse.success(res, modules, 'Platform modules retrieved successfully');
@@ -30,10 +32,11 @@ router.get(
 
 /**
  * GET /api/v1/platform/modules/:id
- * Retrieves metadata and runtime status for a specific module
+ * Retrieves administrative metadata and runtime status/diagnostics for a specific module
  */
 router.get(
   '/:id',
+  requireAnyPermission(['platform.settings.view', 'platform.role.view']),
   asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params;
     const module = platformModuleRegistry.get(id);

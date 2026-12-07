@@ -1,5 +1,9 @@
 import { AuthIdentity, AuthUserPayload } from './common.types';
-import { OrganizationContext } from '../../platform/contracts/organization/organization.types';
+import {
+  OrganizationContext,
+  OrganizationRecoveryContext,
+} from '../../platform/contracts/organization/organization.types';
+import type { SubscriptionEvaluationResult } from '../../platform/subscriptions/subscriptionEvaluator.service';
 
 declare global {
   namespace Express {
@@ -8,6 +12,8 @@ declare global {
       auth?: AuthIdentity;
       user?: AuthUserPayload;
       context?: OrganizationContext;
+      recoveryContext?: OrganizationRecoveryContext;
+      subscriptionEvaluation?: SubscriptionEvaluationResult;
     }
   }
 }

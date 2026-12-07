@@ -2,27 +2,31 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getAccessToken, useOrganizationId } from '@/app/api/apiClient';
 import { notificationsApi } from '../api/notificationsApi';
 
-export const useNotifications = (params?: {
-  isRead?: boolean;
-  page?: number;
-  limit?: number;
-}) => {
+export const useNotifications = (
+  params?: {
+    isRead?: boolean;
+    page?: number;
+    limit?: number;
+  },
+  options: { enabled?: boolean } = {}
+) => {
   const orgId = useOrganizationId();
   const token = getAccessToken();
   const queryClient = useQueryClient();
+  const canQuery = Boolean(orgId && token && (options.enabled ?? true));
 
   const listQuery = useQuery({
     queryKey: ['platform', 'notifications', orgId, params],
     queryFn: () => notificationsApi.list(params),
-    enabled: !!orgId && !!token,
+    enabled: canQuery,
     retry: false,
   });
 
   const unreadCountQuery = useQuery({
     queryKey: ['platform', 'notifications', 'unread-count', orgId],
     queryFn: notificationsApi.getUnreadCount,
-    enabled: !!orgId && !!token,
-    refetchInterval: 60 * 1000,
+    enabled: canQuery,
+    refetchInterval: canQuery ? 60 * 1000 : false,
     retry: false,
   });
 

@@ -73,8 +73,8 @@ export const requireOrganization = async (req: Request, res: Response, next: Nex
     }
 
     // 4. Resolve active roles and effective permissions for this tenant
-    const [roles, permissions] = await Promise.all([
-      rbacRepo.getUserRoleNames(userId, cleanOrgId),
+    const [userRoles, permissions] = await Promise.all([
+      rbacRepo.getUserRoles(userId, cleanOrgId),
       rbacRepo.getEffectivePermissions(userId, cleanOrgId),
     ]);
 
@@ -85,7 +85,8 @@ export const requireOrganization = async (req: Request, res: Response, next: Nex
       userId,
       userEmail,
       roleId: '',
-      roleName: roles.join(', ') || 'Member',
+      roleName: userRoles.map((r) => r.name).join(', ') || 'Member',
+      roleSlugs: userRoles.map((r) => r.slug),
       permissions: permissions,
     };
 

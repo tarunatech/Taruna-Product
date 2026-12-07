@@ -34,24 +34,25 @@ export class PermissionRegistry {
 
   /**
    * Synchronizes all registered in-memory permissions into the PostgreSQL database table
+   * idempotently while preserving existing permission IDs and keys.
    */
   static async syncToDatabase(): Promise<void> {
     const allDefs = this.getRegistered();
     if (allDefs.length === 0) return;
 
-    for (const def of allDefs) {
-      await db
-        .insert(permissions)
-        .values({
-          key: def.key,
-          name: def.name,
-          description: def.description,
-          module: def.module,
-          resource: def.group || def.key.split('.')[1] || 'general',
-          action: def.key.split('.')[2] || 'manage',
-        })
-        .onConflictDoNothing({ target: permissions.key });
-    }
+    const rows = allDefs.map((def) => ({
+      key: def.key,
+      name: def.name,
+      description: def.description,
+      module: def.module,
+      resource: def.group || def.key.split('.')[1] || 'general',
+      action: def.key.split('.')[2] || 'manage',
+    }));
+
+    await db
+      .insert(permissions)
+      .values(rows)
+      .onConflictDoNothing({ target: permissions.key });
   }
 }
 

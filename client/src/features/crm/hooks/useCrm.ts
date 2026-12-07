@@ -12,43 +12,64 @@ import {
   UpdateActivityInput,
   CreateFollowupInput,
   UpdateFollowupInput,
+  CrmDashboardPeriod,
 } from '../types/crm.types';
 import { useOrganizationId } from '@/app/api/apiClient';
+import { invalidateDashboardSummaries } from '@/features/dashboard/utils/dashboardInvalidation';
+import { crmDashboardKeys } from '../utils/crmDashboardHelpers';
+
+export interface UseCrmDashboardOptions {
+  period?: CrmDashboardPeriod;
+  enabled?: boolean;
+}
 
 // Dashboard Hook
-export const useCrmDashboard = () => {
+export const useCrmDashboard = (
+  periodOrOptions?: CrmDashboardPeriod | UseCrmDashboardOptions,
+  extraOptions?: { enabled?: boolean }
+) => {
   const orgId = useOrganizationId();
+  const resolved: UseCrmDashboardOptions =
+    typeof periodOrOptions === 'string'
+      ? { period: periodOrOptions, ...extraOptions }
+      : (periodOrOptions ?? {});
+  const period: CrmDashboardPeriod = resolved.period ?? 'all';
+
   return useQuery({
-    queryKey: ['crm', 'dashboard', orgId],
-    queryFn: () => crmApi.getDashboardMetrics(),
-    enabled: !!orgId,
+    queryKey: crmDashboardKeys.metrics(orgId, period),
+    queryFn: () => crmApi.getDashboardMetrics(period),
+    enabled: Boolean(orgId) && (resolved.enabled ?? true),
     staleTime: 30 * 1000,
+    retry: false,
   });
 };
 
 // Leads Hooks
-export const useLeads = (params?: {
-  search?: string;
-  status?: string;
-  source?: string;
-  assignedToId?: string;
-  page?: number;
-  limit?: number;
-}) => {
+export const useLeads = (
+  params?: {
+    search?: string;
+    status?: string;
+    source?: string;
+    assignedToId?: string;
+    page?: number;
+    limit?: number;
+  },
+  options?: { enabled?: boolean }
+) => {
   const orgId = useOrganizationId();
   const queryClient = useQueryClient();
 
   const listQuery = useQuery({
     queryKey: ['crm', 'leads', orgId, params],
     queryFn: () => crmApi.getLeads(params),
-    enabled: !!orgId,
+    enabled: Boolean(orgId) && (options?.enabled ?? true),
   });
 
   const createMutation = useMutation({
     mutationFn: (input: CreateLeadInput) => crmApi.createLead(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crm', 'leads', orgId] });
-      queryClient.invalidateQueries({ queryKey: ['crm', 'dashboard', orgId] });
+      invalidateDashboardSummaries(queryClient, 'crm', orgId);
     },
   });
 
@@ -56,7 +77,7 @@ export const useLeads = (params?: {
     mutationFn: (input: UpdateLeadInput) => crmApi.updateLead(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crm', 'leads', orgId] });
-      queryClient.invalidateQueries({ queryKey: ['crm', 'dashboard', orgId] });
+      invalidateDashboardSummaries(queryClient, 'crm', orgId);
     },
   });
 
@@ -67,7 +88,7 @@ export const useLeads = (params?: {
       queryClient.invalidateQueries({ queryKey: ['crm', 'leads', orgId] });
       queryClient.invalidateQueries({ queryKey: ['crm', 'opportunities', orgId] });
       queryClient.invalidateQueries({ queryKey: ['crm', 'contacts', orgId] });
-      queryClient.invalidateQueries({ queryKey: ['crm', 'dashboard', orgId] });
+      invalidateDashboardSummaries(queryClient, 'crm', orgId);
     },
   });
 
@@ -75,7 +96,7 @@ export const useLeads = (params?: {
     mutationFn: (id: string) => crmApi.deleteLead(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crm', 'leads', orgId] });
-      queryClient.invalidateQueries({ queryKey: ['crm', 'dashboard', orgId] });
+      invalidateDashboardSummaries(queryClient, 'crm', orgId);
     },
   });
 
@@ -92,6 +113,24 @@ export const useLeads = (params?: {
   };
 };
 
+export const useCreateLead = () => {
+  const orgId = useOrganizationId();
+  const queryClient = useQueryClient();
+
+  const createMutation = useMutation({
+    mutationFn: (input: CreateLeadInput) => crmApi.createLead(input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['crm', 'leads', orgId] });
+      invalidateDashboardSummaries(queryClient, 'crm', orgId);
+    },
+  });
+
+  return {
+    createLead: createMutation.mutateAsync,
+    isCreating: createMutation.isPending,
+  };
+};
+
 export const useLeadDetail = (id: string) => {
   const orgId = useOrganizationId();
   return useQuery({
@@ -102,28 +141,31 @@ export const useLeadDetail = (id: string) => {
 };
 
 // Opportunities Hooks
-export const useOpportunities = (params?: {
-  search?: string;
-  stage?: string;
-  leadId?: string;
-  customerId?: string;
-  page?: number;
-  limit?: number;
-}) => {
+export const useOpportunities = (
+  params?: {
+    search?: string;
+    stage?: string;
+    leadId?: string;
+    customerId?: string;
+    page?: number;
+    limit?: number;
+  },
+  options?: { enabled?: boolean }
+) => {
   const orgId = useOrganizationId();
   const queryClient = useQueryClient();
 
   const listQuery = useQuery({
     queryKey: ['crm', 'opportunities', orgId, params],
     queryFn: () => crmApi.getOpportunities(params),
-    enabled: !!orgId,
+    enabled: Boolean(orgId) && (options?.enabled ?? true),
   });
 
   const createMutation = useMutation({
     mutationFn: (input: CreateOpportunityInput) => crmApi.createOpportunity(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crm', 'opportunities', orgId] });
-      queryClient.invalidateQueries({ queryKey: ['crm', 'dashboard', orgId] });
+      invalidateDashboardSummaries(queryClient, 'crm', orgId);
     },
   });
 
@@ -131,7 +173,7 @@ export const useOpportunities = (params?: {
     mutationFn: (input: UpdateOpportunityInput) => crmApi.updateOpportunity(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crm', 'opportunities', orgId] });
-      queryClient.invalidateQueries({ queryKey: ['crm', 'dashboard', orgId] });
+      invalidateDashboardSummaries(queryClient, 'crm', orgId);
     },
   });
 
@@ -139,7 +181,7 @@ export const useOpportunities = (params?: {
     mutationFn: (id: string) => crmApi.deleteOpportunity(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crm', 'opportunities', orgId] });
-      queryClient.invalidateQueries({ queryKey: ['crm', 'dashboard', orgId] });
+      invalidateDashboardSummaries(queryClient, 'crm', orgId);
     },
   });
 
@@ -151,6 +193,24 @@ export const useOpportunities = (params?: {
     isUpdating: updateMutation.isPending,
     deleteOpportunity: deleteMutation.mutateAsync,
     isDeleting: deleteMutation.isPending,
+  };
+};
+
+export const useCreateOpportunity = () => {
+  const orgId = useOrganizationId();
+  const queryClient = useQueryClient();
+
+  const createMutation = useMutation({
+    mutationFn: (input: CreateOpportunityInput) => crmApi.createOpportunity(input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['crm', 'opportunities', orgId] });
+      invalidateDashboardSummaries(queryClient, 'crm', orgId);
+    },
+  });
+
+  return {
+    createOpportunity: createMutation.mutateAsync,
+    isCreating: createMutation.isPending,
   };
 };
 
@@ -234,7 +294,7 @@ export const useActivities = (params?: {
     mutationFn: (input: CreateActivityInput) => crmApi.createActivity(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crm', 'activities', orgId] });
-      queryClient.invalidateQueries({ queryKey: ['crm', 'dashboard', orgId] });
+      invalidateDashboardSummaries(queryClient, 'crm', orgId);
     },
   });
 
@@ -264,29 +324,32 @@ export const useActivities = (params?: {
 };
 
 // Followups Hooks
-export const useFollowups = (params?: {
-  status?: string;
-  priority?: string;
-  leadId?: string;
-  opportunityId?: string;
-  customerId?: string;
-  page?: number;
-  limit?: number;
-}) => {
+export const useFollowups = (
+  params?: {
+    status?: string;
+    priority?: string;
+    leadId?: string;
+    opportunityId?: string;
+    customerId?: string;
+    page?: number;
+    limit?: number;
+  },
+  options?: { enabled?: boolean }
+) => {
   const orgId = useOrganizationId();
   const queryClient = useQueryClient();
 
   const listQuery = useQuery({
     queryKey: ['crm', 'followups', orgId, params],
     queryFn: () => crmApi.getFollowups(params),
-    enabled: !!orgId,
+    enabled: Boolean(orgId) && (options?.enabled ?? true),
   });
 
   const createMutation = useMutation({
     mutationFn: (input: CreateFollowupInput) => crmApi.createFollowup(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crm', 'followups', orgId] });
-      queryClient.invalidateQueries({ queryKey: ['crm', 'dashboard', orgId] });
+      invalidateDashboardSummaries(queryClient, 'crm', orgId);
     },
   });
 
@@ -294,7 +357,7 @@ export const useFollowups = (params?: {
     mutationFn: (input: UpdateFollowupInput) => crmApi.updateFollowup(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crm', 'followups', orgId] });
-      queryClient.invalidateQueries({ queryKey: ['crm', 'dashboard', orgId] });
+      invalidateDashboardSummaries(queryClient, 'crm', orgId);
     },
   });
 
@@ -302,7 +365,7 @@ export const useFollowups = (params?: {
     mutationFn: (id: string) => crmApi.completeFollowup(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crm', 'followups', orgId] });
-      queryClient.invalidateQueries({ queryKey: ['crm', 'dashboard', orgId] });
+      invalidateDashboardSummaries(queryClient, 'crm', orgId);
     },
   });
 
@@ -310,7 +373,7 @@ export const useFollowups = (params?: {
     mutationFn: (id: string) => crmApi.deleteFollowup(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crm', 'followups', orgId] });
-      queryClient.invalidateQueries({ queryKey: ['crm', 'dashboard', orgId] });
+      invalidateDashboardSummaries(queryClient, 'crm', orgId);
     },
   });
 

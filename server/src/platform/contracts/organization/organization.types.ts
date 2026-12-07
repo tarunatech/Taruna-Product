@@ -43,10 +43,22 @@ export interface OrganizationContext {
   userEmail: string;
   roleId: string;
   roleName: string;
+  roleSlugs?: string[];
   permissions: string[];
   branch?: BranchContext;
   department?: DepartmentContext;
   isSuperAdmin?: boolean;
+}
+
+export interface OrganizationRecoveryContext {
+  organizationId: string;
+  organizationSlug: string;
+  organizationName: string;
+  organizationStatus: string;
+  userId: string;
+  userEmail: string;
+  roleSlugs: string[];
+  isOwner: true;
 }
 
 export interface ITenantScopedEntity {

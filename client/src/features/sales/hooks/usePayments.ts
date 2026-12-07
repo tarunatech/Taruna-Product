@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOrganizationId } from '@/app/api/apiClient';
+import { invalidateDashboardSummaries } from '@/features/dashboard/utils/dashboardInvalidation';
 import { paymentsApi } from '../api/paymentsApi';
 import {
   CreatePaymentInput,
@@ -8,24 +9,27 @@ import {
   UpdatePaymentStatusInput,
 } from '../types/sales.types';
 
-export const usePayments = (params?: {
-  page?: number;
-  limit?: number;
-  search?: string;
-  invoiceId?: string;
-  customerId?: string;
-  paymentMethod?: PaymentMethod;
-  status?: PaymentStatus;
-  dateFrom?: string;
-  dateTo?: string;
-}) => {
+export const usePayments = (
+  params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    invoiceId?: string;
+    customerId?: string;
+    paymentMethod?: PaymentMethod;
+    status?: PaymentStatus;
+    dateFrom?: string;
+    dateTo?: string;
+  },
+  options?: { enabled?: boolean }
+) => {
   const orgId = useOrganizationId();
   const queryClient = useQueryClient();
 
   const listQuery = useQuery({
     queryKey: ['sales', 'payments', orgId, params],
     queryFn: () => paymentsApi.getAll(params),
-    enabled: !!orgId,
+    enabled: Boolean(orgId) && (options?.enabled ?? true),
   });
 
   const createMutation = useMutation({
@@ -33,6 +37,7 @@ export const usePayments = (params?: {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales', 'payments', orgId] });
       queryClient.invalidateQueries({ queryKey: ['sales', 'invoices', orgId] });
+      invalidateDashboardSummaries(queryClient, 'sales', orgId);
     },
   });
 
@@ -42,6 +47,7 @@ export const usePayments = (params?: {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales', 'payments', orgId] });
       queryClient.invalidateQueries({ queryKey: ['sales', 'invoices', orgId] });
+      invalidateDashboardSummaries(queryClient, 'sales', orgId);
     },
   });
 
@@ -49,6 +55,7 @@ export const usePayments = (params?: {
     mutationFn: (id: string) => paymentsApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales', 'payments', orgId] });
+      invalidateDashboardSummaries(queryClient, 'sales', orgId);
     },
   });
 

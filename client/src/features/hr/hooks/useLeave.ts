@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOrganizationId } from '@/app/api/apiClient';
+import { invalidateDashboardSummaries } from '@/features/dashboard/utils/dashboardInvalidation';
 import { leaveApi } from '../api/leaveApi';
 import {
   LeaveStatus,
@@ -33,6 +34,7 @@ export const useLeave = (
     mutationFn: (input: CreateLeaveInput) => leaveApi.create(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hr', 'leave', orgId] });
+      invalidateDashboardSummaries(queryClient, 'hr', orgId);
     },
   });
 
@@ -40,6 +42,7 @@ export const useLeave = (
     mutationFn: (input: UpdateLeaveInput) => leaveApi.update(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hr', 'leave', orgId] });
+      invalidateDashboardSummaries(queryClient, 'hr', orgId);
     },
   });
 
@@ -48,6 +51,7 @@ export const useLeave = (
       leaveApi.updateStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hr', 'leave', orgId] });
+      invalidateDashboardSummaries(queryClient, 'hr', orgId);
     },
   });
 
@@ -55,6 +59,7 @@ export const useLeave = (
     mutationFn: (id: string) => leaveApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hr', 'leave', orgId] });
+      invalidateDashboardSummaries(queryClient, 'hr', orgId);
     },
   });
 

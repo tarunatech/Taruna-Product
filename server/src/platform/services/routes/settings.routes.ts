@@ -5,10 +5,12 @@ import { asyncHandler } from '../../../common/utils/asyncHandler';
 import { requireAuth } from '../../../common/middleware/auth.middleware';
 import { requireOrganization } from '../../../common/middleware/organizationContext.middleware';
 import { requirePermission } from '../../../common/middleware/rbac.middleware';
+import { requireActiveSubscriptionForMutations } from '../../../common/middleware/subscription.middleware';
 
 const router = Router();
 router.use(requireAuth);
 router.use(requireOrganization);
+router.use(requireActiveSubscriptionForMutations());
 
 /**
  * GET /api/v1/platform/settings

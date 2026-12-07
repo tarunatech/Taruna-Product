@@ -10,5 +10,6 @@ router.use(requireAuth);
 router.use(requireOrganization);
 
 router.get('/permissions', controller.getMyPermissions);
+router.get('/entitlements', controller.getMyEntitlements);
 
 export { router as meRoutes };

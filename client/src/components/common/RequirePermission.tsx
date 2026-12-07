@@ -1,5 +1,6 @@
 import React from 'react';
 import { usePermissions } from '@/features/auth/hooks/usePermissions';
+import { UnauthorizedPage } from './UnauthorizedPage';
 
 export interface RequirePermissionProps {
   permission?: string;
@@ -7,6 +8,7 @@ export interface RequirePermissionProps {
   allPermissions?: string[];
   children: React.ReactNode;
   fallback?: React.ReactNode;
+  loadingFallback?: React.ReactNode;
 }
 
 export const RequirePermission: React.FC<RequirePermissionProps> = ({
@@ -15,11 +17,12 @@ export const RequirePermission: React.FC<RequirePermissionProps> = ({
   allPermissions,
   children,
   fallback = null,
+  loadingFallback = null,
 }) => {
   const { hasPermission, hasAnyPermission, hasAllPermissions, isLoading } = usePermissions();
 
   if (isLoading) {
-    return null;
+    return <>{loadingFallback}</>;
   }
 
   let isAuthorized = true;
@@ -41,4 +44,22 @@ export const RequirePermission: React.FC<RequirePermissionProps> = ({
   }
 
   return <>{children}</>;
+};
+
+export const RoutePermissionGuard: React.FC<
+  Omit<RequirePermissionProps, 'fallback' | 'loadingFallback'> & { message?: string }
+> = ({ message, children, ...props }) => {
+  return (
+    <RequirePermission
+      {...props}
+      loadingFallback={
+        <div style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+          Verifying workspace permissions...
+        </div>
+      }
+      fallback={<UnauthorizedPage message={message} />}
+    >
+      {children}
+    </RequirePermission>
+  );
 };

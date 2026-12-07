@@ -20,13 +20,31 @@ export const useOrganizations = () => {
     staleTime: 60 * 1000,
   });
 
-  const switchOrganization = (nextOrgId: string) => {
-    if (!nextOrgId || nextOrgId === orgId) return;
-    setCurrentOrganizationId(nextOrgId);
+  const invalidateOrganizationScopedQueries = () => {
     queryClient.invalidateQueries({ queryKey: ['me', 'permissions'] });
+    queryClient.invalidateQueries({ queryKey: ['me', 'entitlements'] });
     queryClient.invalidateQueries({ queryKey: ['platform'] });
     queryClient.invalidateQueries({ queryKey: ['crm'] });
     queryClient.invalidateQueries({ queryKey: ['sales'] });
+    queryClient.invalidateQueries({ queryKey: ['hr'] });
+    queryClient.invalidateQueries({ queryKey: ['purchase'] });
+    queryClient.invalidateQueries({ queryKey: ['tenant'] });
+    queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+  };
+
+  /**
+   * Switches active organization context only after backend membership verification
+   * (`GET /organizations/:id` verifies ACTIVE membership) so an arbitrary/unauthorized org ID
+   * can never be written into `active_org_id`.
+   */
+  const switchOrganization = async (nextOrgId: string): Promise<void> => {
+    if (!nextOrgId || nextOrgId === orgId) return;
+    const verifiedOrg = await organizationApi.getById(nextOrgId);
+    if (!verifiedOrg || verifiedOrg.status !== 'ACTIVE') {
+      throw new Error('Selected organization is not active or accessible.');
+    }
+    setCurrentOrganizationId(verifiedOrg.id);
+    invalidateOrganizationScopedQueries();
   };
 
   const createMutation = useMutation({
@@ -34,9 +52,7 @@ export const useOrganizations = () => {
     onSuccess: (created) => {
       setCurrentOrganizationId(created.id);
       queryClient.invalidateQueries({ queryKey: ['platform', 'organizations'] });
-      queryClient.invalidateQueries({ queryKey: ['me', 'permissions'] });
-      queryClient.invalidateQueries({ queryKey: ['crm'] });
-      queryClient.invalidateQueries({ queryKey: ['sales'] });
+      invalidateOrganizationScopedQueries();
     },
   });
 

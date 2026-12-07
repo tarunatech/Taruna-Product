@@ -24,8 +24,53 @@ export class OrganizationController {
       if (!userId) {
         return ApiResponse.error(res, 'Authentication required', 401);
       }
-      const result = await this.orgService.getUserOrganizations(userId);
+      const includeSuspendedOwnerOrgs = req.query?.includeSuspended === 'true';
+      const result = await this.orgService.getUserOrganizations(userId, {
+        includeSuspendedOwnerOrgs,
+      });
       return ApiResponse.success(res, result, 'Organizations retrieved successfully');
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getSubscriptionSummary = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!req.recoveryContext) {
+        return ApiResponse.error(res, 'Organization owner recovery context is not established', 401);
+      }
+      const summary = await this.orgService.getOrganizationSubscriptionSummary(
+        req.recoveryContext.organizationId
+      );
+      return ApiResponse.success(
+        res,
+        summary,
+        'Organization subscription summary retrieved successfully'
+      );
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getSubscriptionHistory = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!req.recoveryContext) {
+        return ApiResponse.error(res, 'Organization owner recovery context is not established', 401);
+      }
+      const query = req.query as unknown as { page?: number; limit?: number };
+      const result = await this.orgService.getOrganizationSubscriptionHistory(
+        req.recoveryContext.organizationId,
+        {
+          page: query.page,
+          limit: query.limit,
+        }
+      );
+      return ApiResponse.list(
+        res,
+        result.items,
+        result.meta,
+        'Organization subscription history retrieved successfully'
+      );
     } catch (error) {
       next(error);
     }

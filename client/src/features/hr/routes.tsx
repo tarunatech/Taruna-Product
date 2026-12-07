@@ -1,5 +1,5 @@
 import { RouteObject } from 'react-router-dom';
-import { RequirePermission } from '@/components/common/RequirePermission';
+import { RoutePermissionGuard } from '@/components/common/RequirePermission';
 import { HrDashboardPage } from './pages/HrDashboardPage';
 import { EmployeesPage } from './pages/EmployeesPage';
 import { EmployeeDetailPage } from './pages/EmployeeDetailPage';
@@ -8,17 +8,13 @@ import { AttendancePage } from './pages/AttendancePage';
 import { LeavePage } from './pages/LeavePage';
 import { ExpensesPage } from './pages/ExpensesPage';
 
-const AccessDenied = () => (
-  <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
-    You do not have permission to view this HR module.
-  </div>
-);
+const HR_ACCESS_DENIED_MESSAGE = 'You do not have permission to access this HR module view.';
 
 export const hrRoutes: RouteObject[] = [
   {
     path: 'hr',
     element: (
-      <RequirePermission
+      <RoutePermissionGuard
         anyPermission={[
           'hr.employee.view',
           'hr.department.view',
@@ -26,58 +22,58 @@ export const hrRoutes: RouteObject[] = [
           'hr.leave.view',
           'hr.expense.view',
         ]}
-        fallback={<AccessDenied />}
+        message={HR_ACCESS_DENIED_MESSAGE}
       >
         <HrDashboardPage />
-      </RequirePermission>
+      </RoutePermissionGuard>
     ),
   },
   {
     path: 'hr/employees',
     element: (
-      <RequirePermission permission="hr.employee.view" fallback={<AccessDenied />}>
+      <RoutePermissionGuard permission="hr.employee.view" message={HR_ACCESS_DENIED_MESSAGE}>
         <EmployeesPage />
-      </RequirePermission>
+      </RoutePermissionGuard>
     ),
   },
   {
     path: 'hr/employees/:id',
     element: (
-      <RequirePermission permission="hr.employee.view" fallback={<AccessDenied />}>
+      <RoutePermissionGuard permission="hr.employee.view" message={HR_ACCESS_DENIED_MESSAGE}>
         <EmployeeDetailPage />
-      </RequirePermission>
+      </RoutePermissionGuard>
     ),
   },
   {
     path: 'hr/departments',
     element: (
-      <RequirePermission permission="hr.department.view" fallback={<AccessDenied />}>
+      <RoutePermissionGuard permission="hr.department.view" message={HR_ACCESS_DENIED_MESSAGE}>
         <DepartmentsPage />
-      </RequirePermission>
+      </RoutePermissionGuard>
     ),
   },
   {
     path: 'hr/attendance',
     element: (
-      <RequirePermission permission="hr.attendance.view" fallback={<AccessDenied />}>
+      <RoutePermissionGuard permission="hr.attendance.view" message={HR_ACCESS_DENIED_MESSAGE}>
         <AttendancePage />
-      </RequirePermission>
+      </RoutePermissionGuard>
     ),
   },
   {
     path: 'hr/leave',
     element: (
-      <RequirePermission permission="hr.leave.view" fallback={<AccessDenied />}>
+      <RoutePermissionGuard permission="hr.leave.view" message={HR_ACCESS_DENIED_MESSAGE}>
         <LeavePage />
-      </RequirePermission>
+      </RoutePermissionGuard>
     ),
   },
   {
     path: 'hr/expenses',
     element: (
-      <RequirePermission permission="hr.expense.view" fallback={<AccessDenied />}>
+      <RoutePermissionGuard permission="hr.expense.view" message={HR_ACCESS_DENIED_MESSAGE}>
         <ExpensesPage />
-      </RequirePermission>
+      </RoutePermissionGuard>
     ),
   },
 ];

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOrganizationId } from '@/app/api/apiClient';
+import { invalidateDashboardSummaries } from '@/features/dashboard/utils/dashboardInvalidation';
 import { suppliersApi } from '../api/suppliersApi';
 import {
   CreateSupplierInput,
@@ -31,6 +32,7 @@ export const useSuppliers = (
     mutationFn: (input: CreateSupplierInput) => suppliersApi.create(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchase', 'suppliers', orgId] });
+      invalidateDashboardSummaries(queryClient, 'purchase', orgId);
     },
   });
 
@@ -38,6 +40,7 @@ export const useSuppliers = (
     mutationFn: (input: UpdateSupplierInput) => suppliersApi.update(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchase', 'suppliers', orgId] });
+      invalidateDashboardSummaries(queryClient, 'purchase', orgId);
     },
   });
 
@@ -45,6 +48,7 @@ export const useSuppliers = (
     mutationFn: (id: string) => suppliersApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchase', 'suppliers', orgId] });
+      invalidateDashboardSummaries(queryClient, 'purchase', orgId);
     },
   });
 

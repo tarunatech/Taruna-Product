@@ -1,27 +1,32 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOrganizationId } from '@/app/api/apiClient';
+import { invalidateDashboardSummaries } from '@/features/dashboard/utils/dashboardInvalidation';
 import { departmentsApi } from '../api/departmentsApi';
 import { CreateDepartmentInput, UpdateDepartmentInput } from '../types/hr.types';
 
-export const useDepartments = (params?: {
-  page?: number;
-  limit?: number;
-  search?: string;
-  parentId?: string;
-}) => {
+export const useDepartments = (
+  params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    parentId?: string;
+  },
+  options?: { enabled?: boolean }
+) => {
   const orgId = useOrganizationId();
   const queryClient = useQueryClient();
 
   const listQuery = useQuery({
     queryKey: ['hr', 'departments', orgId, params],
     queryFn: () => departmentsApi.getAll(params),
-    enabled: !!orgId,
+    enabled: !!orgId && (options?.enabled ?? true),
   });
 
   const createMutation = useMutation({
     mutationFn: (input: CreateDepartmentInput) => departmentsApi.create(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hr', 'departments', orgId] });
+      invalidateDashboardSummaries(queryClient, 'hr', orgId);
     },
   });
 
@@ -29,6 +34,7 @@ export const useDepartments = (params?: {
     mutationFn: (input: UpdateDepartmentInput) => departmentsApi.update(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hr', 'departments', orgId] });
+      invalidateDashboardSummaries(queryClient, 'hr', orgId);
     },
   });
 
@@ -36,6 +42,7 @@ export const useDepartments = (params?: {
     mutationFn: (id: string) => departmentsApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hr', 'departments', orgId] });
+      invalidateDashboardSummaries(queryClient, 'hr', orgId);
     },
   });
 

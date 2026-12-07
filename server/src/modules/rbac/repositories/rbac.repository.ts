@@ -265,9 +265,17 @@ export class RbacRepository {
     return rows.map((r) => r.key);
   }
 
-  async getUserRoleNames(userId: string, organizationId: string): Promise<string[]> {
-    const rows = await db
-      .select({ name: roles.name, slug: roles.slug })
+  async getUserRoles(
+    userId: string,
+    organizationId: string
+  ): Promise<{ id: string; name: string; slug: string; isSystem: boolean }[]> {
+    return db
+      .select({
+        id: roles.id,
+        name: roles.name,
+        slug: roles.slug,
+        isSystem: roles.isSystem,
+      })
       .from(organizationMemberships)
       .innerJoin(
         organizationMembershipRoles,
@@ -282,7 +290,10 @@ export class RbacRepository {
           eq(roles.organizationId, organizationId)
         )
       );
+  }
 
+  async getUserRoleNames(userId: string, organizationId: string): Promise<string[]> {
+    const rows = await this.getUserRoles(userId, organizationId);
     return rows.map((r) => r.name);
   }
 }

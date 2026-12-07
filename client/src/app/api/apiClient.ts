@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import axios, { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { env } from '../config/env';
+import { shouldAttachOrganizationHeader } from './organizationHeaderPolicy';
 
 // In-Memory Token & Organization Storage (Prevents XSS token theft)
 let inMemoryAccessToken: string | null = null;
@@ -48,16 +49,23 @@ export const apiClient: AxiosInstance = axios.create({
   timeout: 15000,
 });
 
-// Request Interceptor: Attach in-memory JWT & active organization ID
+// Request Interceptor: Attach in-memory JWT & active organization ID (excluding global /platform/admin routes)
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     if (inMemoryAccessToken && config.headers) {
       config.headers.Authorization = `Bearer ${inMemoryAccessToken}`;
     }
 
-    const orgId = getCurrentOrganizationId();
-    if (orgId && config.headers && !config.headers['x-organization-id']) {
-      config.headers['x-organization-id'] = orgId;
+    if (config.headers) {
+      if (!shouldAttachOrganizationHeader(config.url, config.baseURL)) {
+        delete config.headers['x-organization-id'];
+        delete config.headers['X-Organization-ID'];
+      } else {
+        const orgId = getCurrentOrganizationId();
+        if (orgId && !config.headers['x-organization-id']) {
+          config.headers['x-organization-id'] = orgId;
+        }
+      }
     }
 
     return config;
@@ -128,6 +136,7 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError);
         setAccessToken(null);
+        setCurrentOrganizationId(null);
         if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
           window.location.href = '/login';
         }

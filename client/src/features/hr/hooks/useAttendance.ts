@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOrganizationId } from '@/app/api/apiClient';
+import { invalidateDashboardSummaries } from '@/features/dashboard/utils/dashboardInvalidation';
 import { attendanceApi } from '../api/attendanceApi';
 import {
   AttendanceStatus,
@@ -31,6 +32,7 @@ export const useAttendance = (
     mutationFn: (input: CreateAttendanceInput) => attendanceApi.create(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hr', 'attendance', orgId] });
+      invalidateDashboardSummaries(queryClient, 'hr', orgId);
     },
   });
 
@@ -38,6 +40,7 @@ export const useAttendance = (
     mutationFn: (input: UpdateAttendanceInput) => attendanceApi.update(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hr', 'attendance', orgId] });
+      invalidateDashboardSummaries(queryClient, 'hr', orgId);
     },
   });
 
@@ -45,6 +48,7 @@ export const useAttendance = (
     mutationFn: (id: string) => attendanceApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hr', 'attendance', orgId] });
+      invalidateDashboardSummaries(queryClient, 'hr', orgId);
     },
   });
 

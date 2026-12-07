@@ -1,9 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import { createOrganizationFormSchema } from '../../schemas/platform.schema';
 import { CreateOrganizationInput } from '../../types/platform.types';
+import {
+  DEFAULT_PRODUCT_MODULE_IDS,
+  SELECTABLE_PRODUCT_MODULES,
+  hasAtLeastOneProductModule,
+  toBackendEntitlementPairs,
+} from '@/features/onboarding/catalog/erpModules';
+import type { OnboardingModuleId } from '@/features/onboarding/types/onboarding.types';
+import { clearOnboardingState, getOnboardingState } from '@/features/onboarding/utils/onboardingStorage';
 
 interface CreateOrganizationModalProps {
   isOpen: boolean;
@@ -18,23 +27,44 @@ export const CreateOrganizationModal: React.FC<CreateOrganizationModalProps> = (
   onSubmit,
   isLoading = false,
 }) => {
+  const { user } = useAuth();
+  const submitLockRef = useRef(false);
   const [formData, setFormData] = useState({
     name: '',
     slug: '',
     currency: 'USD',
     timezone: 'UTC',
   });
+  const [selectedModules, setSelectedModules] = useState<OnboardingModuleId[]>(() => {
+    const stored = getOnboardingState(user?.id).selectedModules.filter((id) =>
+      SELECTABLE_PRODUCT_MODULES.some((m) => m.id === id)
+    );
+    return stored.length > 0 ? stored : DEFAULT_PRODUCT_MODULE_IDS;
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (isOpen) {
+      const stored = getOnboardingState(user?.id).selectedModules.filter((id) =>
+        SELECTABLE_PRODUCT_MODULES.some((m) => m.id === id)
+      );
       setFormData({ name: '', slug: '', currency: 'USD', timezone: 'UTC' });
+      setSelectedModules(stored.length > 0 ? stored : DEFAULT_PRODUCT_MODULE_IDS);
       setErrors({});
     }
-  }, [isOpen]);
+  }, [isOpen, user?.id]);
+
+  const toggleModule = (id: OnboardingModuleId) => {
+    setSelectedModules((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitLockRef.current || isLoading) {
+      return;
+    }
     setErrors({});
 
     const result = createOrganizationFormSchema.safeParse(formData);
@@ -47,18 +77,28 @@ export const CreateOrganizationModal: React.FC<CreateOrganizationModalProps> = (
       return;
     }
 
+    if (!hasAtLeastOneProductModule(selectedModules)) {
+      setErrors({ selectedModules: 'Select at least one module for this workspace.' });
+      return;
+    }
+
+    submitLockRef.current = true;
     try {
       await onSubmit({
         name: result.data.name,
         slug: result.data.slug || undefined,
         currency: result.data.currency,
         timezone: result.data.timezone,
+        selectedModules: toBackendEntitlementPairs(selectedModules),
       });
+      clearOnboardingState(user?.id);
       onClose();
     } catch (err: any) {
       setErrors({
         form: err.response?.data?.message || err.message || 'Failed to create organization',
       });
+    } finally {
+      submitLockRef.current = false;
     }
   };
 
@@ -115,6 +155,64 @@ export const CreateOrganizationModal: React.FC<CreateOrganizationModalProps> = (
             error={errors.timezone}
             required
           />
+        </div>
+
+        <div>
+          <label
+            style={{
+              display: 'block',
+              fontSize: '0.82rem',
+              fontWeight: 600,
+              color: 'var(--text-primary)',
+              marginBottom: '0.45rem',
+            }}
+          >
+            Active Modules *
+          </label>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+              gap: '0.45rem',
+            }}
+          >
+            {SELECTABLE_PRODUCT_MODULES.map((mod) => {
+              const checked = selectedModules.includes(mod.id);
+              return (
+                <label
+                  key={mod.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    padding: '0.45rem 0.65rem',
+                    borderRadius: 'var(--radius-md)',
+                    border: checked ? '1px solid var(--primary)' : '1px solid var(--border-color)',
+                    backgroundColor: checked ? 'var(--primary-light)' : 'var(--bg-card)',
+                    cursor: 'pointer',
+                    fontSize: '0.8rem',
+                    fontWeight: checked ? 600 : 400,
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleModule(mod.id)}
+                  />
+                  <span>
+                    {mod.name}
+                    {mod.availabilityStatus === 'preview' ? ' (Preview)' : ''}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          {errors.selectedModules && (
+            <span style={{ fontSize: '0.78rem', color: 'var(--danger)', display: 'block', marginTop: '0.3rem' }}>
+              {errors.selectedModules}
+            </span>
+          )}
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>

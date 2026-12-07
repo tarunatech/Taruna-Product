@@ -10,6 +10,7 @@ import {
 } from '../../../common/auth/tokens';
 import { ConflictError, UnauthorizedError, NotFoundError, BadRequestError } from '../../../common/errors/HttpErrors';
 import { logger } from '../../../common/utils/logger';
+import type { PlatformRole } from '../../../database/schema';
 
 export interface AuthSessionResult {
   user: UserResponseDto;
@@ -43,6 +44,8 @@ export class AuthService {
       firstName: firstName || 'User',
       lastName: lastName || '',
       status: 'ACTIVE',
+      // Always enforce default global role regardless of request payload
+      platformRole: 'USER',
     });
 
     return AuthMapper.toUserResponseDto(newUser);
@@ -84,7 +87,11 @@ export class AuthService {
       userAgent: metadata?.userAgent,
     });
 
-    const accessToken = generateAccessToken({ id: user.id, email: user.email });
+    const accessToken = generateAccessToken({
+      id: user.id,
+      email: user.email,
+      platformRole: user.platformRole,
+    });
     const userDto = AuthMapper.toUserResponseDto(user);
 
     return {
@@ -138,7 +145,11 @@ export class AuthService {
 
     await this.authRepo.updateSessionToken(session.id, newRefreshTokenHash, newExpiresAt);
 
-    const accessToken = generateAccessToken({ id: user.id, email: user.email });
+    const accessToken = generateAccessToken({
+      id: user.id,
+      email: user.email,
+      platformRole: user.platformRole,
+    });
     const userDto = AuthMapper.toUserResponseDto(user);
 
     return {
@@ -186,5 +197,27 @@ export class AuthService {
 
     // Atomically revoke all active sessions after password change
     await this.authRepo.revokeAllUserSessions(userId);
+  }
+
+  /**
+   * Internal trusted global role update helper (never exposed as a public HTTP endpoint).
+   * Demoting away from PLATFORM_OWNER revokes active refresh sessions immediately.
+   */
+  async updatePlatformRole(userId: string, nextRole: PlatformRole): Promise<UserResponseDto> {
+    const existing = await this.authRepo.findById(userId);
+    if (!existing) {
+      throw new NotFoundError('User not found');
+    }
+
+    const updated = await this.authRepo.updatePlatformRole(userId, nextRole);
+    if (!updated) {
+      throw new NotFoundError('User not found');
+    }
+
+    if (existing.platformRole === 'PLATFORM_OWNER' && nextRole !== 'PLATFORM_OWNER') {
+      await this.authRepo.revokeAllUserSessions(userId);
+    }
+
+    return AuthMapper.toUserResponseDto(updated);
   }
 }

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOrganizationId } from '@/app/api/apiClient';
+import { invalidateDashboardSummaries } from '@/features/dashboard/utils/dashboardInvalidation';
 import { expensesApi } from '../api/expensesApi';
 import {
   HrExpenseStatus,
@@ -32,6 +33,7 @@ export const useExpenses = (
     mutationFn: (input: CreateHrExpenseInput) => expensesApi.create(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hr', 'expenses', orgId] });
+      invalidateDashboardSummaries(queryClient, 'hr', orgId);
     },
   });
 
@@ -39,6 +41,7 @@ export const useExpenses = (
     mutationFn: (input: UpdateHrExpenseInput) => expensesApi.update(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hr', 'expenses', orgId] });
+      invalidateDashboardSummaries(queryClient, 'hr', orgId);
     },
   });
 
@@ -47,6 +50,7 @@ export const useExpenses = (
       expensesApi.updateStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hr', 'expenses', orgId] });
+      invalidateDashboardSummaries(queryClient, 'hr', orgId);
     },
   });
 
@@ -54,6 +58,7 @@ export const useExpenses = (
     mutationFn: (id: string) => expensesApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hr', 'expenses', orgId] });
+      invalidateDashboardSummaries(queryClient, 'hr', orgId);
     },
   });
 

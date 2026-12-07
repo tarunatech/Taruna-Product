@@ -6,6 +6,7 @@ export interface UserPermissionsData {
   userId: string;
   organizationId: string;
   roles: string[];
+  roleSlugs?: string[];
   permissions: string[];
 }
 
@@ -13,7 +14,7 @@ export const usePermissions = () => {
   const token = getAccessToken();
   const orgId = useOrganizationId();
 
-  const { data, isLoading, refetch } = useQuery<UserPermissionsData>({
+  const { data, isLoading, isFetching, refetch } = useQuery<UserPermissionsData>({
     queryKey: ['me', 'permissions', orgId],
     queryFn: async () => {
       const response = await apiClient.get<ApiResponse<UserPermissionsData>>('/me/permissions');
@@ -25,19 +26,28 @@ export const usePermissions = () => {
 
   const permissions = data?.permissions || [];
   const roles = data?.roles || [];
-  const isOwner = roles.some((r) => r.toLowerCase() === 'owner');
+  const roleSlugs = data?.roleSlugs;
+  const isResolving = Boolean(token && orgId && (isLoading || isFetching || !data));
+  const isOwner =
+    !isResolving &&
+    (Array.isArray(roleSlugs)
+      ? roleSlugs.some((slug) => slug === 'owner')
+      : roles.some((r) => r.toLowerCase() === 'owner'));
 
   const hasPermission = (permissionKey: string): boolean => {
+    if (isResolving || !data) return false;
     if (isOwner) return true;
     return permissions.includes(permissionKey);
   };
 
   const hasAnyPermission = (permissionKeys: string[]): boolean => {
+    if (isResolving || !data) return false;
     if (isOwner) return true;
     return permissionKeys.some((k) => permissions.includes(k));
   };
 
   const hasAllPermissions = (permissionKeys: string[]): boolean => {
+    if (isResolving || !data) return false;
     if (isOwner) return true;
     return permissionKeys.every((k) => permissions.includes(k));
   };
@@ -45,8 +55,9 @@ export const usePermissions = () => {
   return {
     permissions,
     roles,
+    roleSlugs: roleSlugs || [],
     isOwner,
-    isLoading,
+    isLoading: isResolving,
     hasPermission,
     hasAnyPermission,
     hasAllPermissions,

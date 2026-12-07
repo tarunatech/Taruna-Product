@@ -227,3 +227,55 @@ export interface UpdateHrExpenseInput {
   expenseDate?: string;
   description?: string | null;
 }
+
+// ─── HR Dashboard Summary ────────────────────────────────────────────────────
+export type HrSummarySectionAvailability =
+  | 'available'
+  | 'workspace_restricted'
+  | 'module_disabled'
+  | 'permission_denied';
+
+export interface HrSummarySection<T> {
+  availability: HrSummarySectionAvailability;
+  isAccessible: boolean;
+  metrics: T | null;
+}
+
+export interface HrExpenseCurrencySummary {
+  currency: string;
+  amount: number;
+  count: number;
+}
+
+export interface HrDashboardSummaryDto {
+  organizationId: string;
+  enforcementEnabled: boolean;
+  workspaceAccessible: boolean;
+  effectiveStatus: string;
+  moduleAccessible: boolean;
+  sections: {
+    employees: HrSummarySection<{
+      activeEmployees: number;
+      totalEmployees: number;
+      onLeaveEmployees: number;
+    }>;
+    departments: HrSummarySection<{ totalDepartments: number }>;
+    attendance: HrSummarySection<{
+      date: string;
+      totalRecords: number;
+      presentCount: number;
+      absentCount: number;
+      halfDayCount: number;
+      lateCount: number;
+      checkedInCount: number;
+      statusDistribution: Record<string, number>;
+    }>;
+    leave: HrSummarySection<{ pendingLeaveRequests: number }>;
+    expenses: HrSummarySection<{
+      submittedExpensesCount: number;
+      hasMixedCurrencies: boolean;
+      submittedExpensesAmount: number | null;
+      submittedExpensesByCurrency: HrExpenseCurrencySummary[];
+    }>;
+  };
+}

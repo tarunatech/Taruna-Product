@@ -1,12 +1,17 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Plus, Building2 } from 'lucide-react';
+import { ROUTES } from '@/constants/routes';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { FeedbackAlert } from '@/components/ui/FeedbackAlert';
+import { extractApiError } from '@/utils/apiError';
 import { useOrganizations } from '../../../hooks/useOrganizations';
 import { OrganizationCard } from '../../../components/organizations/OrganizationCard';
 import { CreateOrganizationModal } from '../../../components/organizations/CreateOrganizationModal';
 
 export const OrganizationsPage: React.FC = () => {
+  const navigate = useNavigate();
   const {
     organizations,
     isLoadingList,
@@ -20,6 +25,35 @@ export const OrganizationsPage: React.FC = () => {
   } = useOrganizations();
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [switchError, setSwitchError] = useState<string | null>(null);
+
+  const needsWorkspaceSelection =
+    organizations.length > 1 && (!activeOrgId || !organizations.some((o) => o.id === activeOrgId));
+
+  const handleSelectOrganization = async (nextOrgId: string) => {
+    setSwitchError(null);
+    const hadValidActiveOrg = Boolean(
+      activeOrgId && organizations.some((org) => org.id === activeOrgId)
+    );
+    try {
+      await switchOrganization(nextOrgId);
+      if (!hadValidActiveOrg) {
+        navigate(ROUTES.DASHBOARD, { replace: true });
+      }
+    } catch (err) {
+      setSwitchError(extractApiError(err, 'Failed to switch organization workspace.').message);
+    }
+  };
+
+  const handleCreateOrganization = async (input: Parameters<typeof createOrganization>[0]) => {
+    const hadValidActiveOrg = Boolean(
+      activeOrgId && organizations.some((org) => org.id === activeOrgId)
+    );
+    await createOrganization(input);
+    if (!hadValidActiveOrg) {
+      navigate(ROUTES.DASHBOARD, { replace: true });
+    }
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
@@ -37,6 +71,22 @@ export const OrganizationsPage: React.FC = () => {
           <Plus size={16} /> Create Organization
         </Button>
       </div>
+
+      {needsWorkspaceSelection && (
+        <FeedbackAlert
+          variant="info"
+          title="Select a Workspace to Continue"
+          message="You belong to multiple organizations. Choose one workspace below to load its modules and permissions."
+        />
+      )}
+
+      {switchError && (
+        <FeedbackAlert
+          variant="error"
+          message={switchError}
+          onDismiss={() => setSwitchError(null)}
+        />
+      )}
 
       {/* Current Active Organization Summary */}
       {currentOrg && (
@@ -71,10 +121,10 @@ export const OrganizationsPage: React.FC = () => {
       ) : organizations.length === 0 ? (
         <Card style={{ padding: '2.5rem', textAlign: 'center' }}>
           <h3 style={{ fontSize: '1.05rem', fontWeight: 600, marginBottom: '0.4rem' }}>
-            No Workspace Found
+            No Active Workspace Found
           </h3>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginBottom: '1rem' }}>
-            Create your first organization to unlock CRM, Sales, and Platform administration.
+            Create your first organization to become its Owner and unlock your workspace trial.
           </p>
           <Button onClick={() => setIsCreateOpen(true)}>
             <Plus size={15} /> Create Organization
@@ -93,7 +143,7 @@ export const OrganizationsPage: React.FC = () => {
               key={org.id}
               organization={org}
               isActive={org.id === activeOrgId}
-              onSelect={switchOrganization}
+              onSelect={handleSelectOrganization}
             />
           ))}
         </div>
@@ -102,7 +152,7 @@ export const OrganizationsPage: React.FC = () => {
       <CreateOrganizationModal
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
-        onSubmit={createOrganization}
+        onSubmit={handleCreateOrganization}
         isLoading={isCreating}
       />
     </div>

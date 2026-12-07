@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOrganizationId } from '@/app/api/apiClient';
+import { invalidateDashboardSummaries } from '@/features/dashboard/utils/dashboardInvalidation';
 import { quotationsApi } from '../api/quotationsApi';
 import { ordersApi } from '../api/ordersApi';
 import {
@@ -9,28 +10,32 @@ import {
   UpdateQuotationInput,
 } from '../types/sales.types';
 
-export const useQuotations = (params?: {
-  page?: number;
-  limit?: number;
-  search?: string;
-  status?: QuotationStatus;
-  customerId?: string;
-  dateFrom?: string;
-  dateTo?: string;
-}) => {
+export const useQuotations = (
+  params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: QuotationStatus;
+    customerId?: string;
+    dateFrom?: string;
+    dateTo?: string;
+  },
+  options?: { enabled?: boolean }
+) => {
   const orgId = useOrganizationId();
   const queryClient = useQueryClient();
 
   const listQuery = useQuery({
     queryKey: ['sales', 'quotations', orgId, params],
     queryFn: () => quotationsApi.getAll(params),
-    enabled: !!orgId,
+    enabled: Boolean(orgId) && (options?.enabled ?? true),
   });
 
   const createMutation = useMutation({
     mutationFn: (input: CreateQuotationInput) => quotationsApi.create(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales', 'quotations', orgId] });
+      invalidateDashboardSummaries(queryClient, 'sales', orgId);
     },
   });
 
@@ -38,6 +43,7 @@ export const useQuotations = (params?: {
     mutationFn: (input: UpdateQuotationInput) => quotationsApi.update(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales', 'quotations', orgId] });
+      invalidateDashboardSummaries(queryClient, 'sales', orgId);
     },
   });
 
@@ -46,6 +52,7 @@ export const useQuotations = (params?: {
       quotationsApi.updateStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales', 'quotations', orgId] });
+      invalidateDashboardSummaries(queryClient, 'sales', orgId);
     },
   });
 
@@ -54,6 +61,7 @@ export const useQuotations = (params?: {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales', 'quotations', orgId] });
       queryClient.invalidateQueries({ queryKey: ['sales', 'orders', orgId] });
+      invalidateDashboardSummaries(queryClient, 'sales', orgId);
     },
   });
 
@@ -61,6 +69,7 @@ export const useQuotations = (params?: {
     mutationFn: (id: string) => quotationsApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales', 'quotations', orgId] });
+      invalidateDashboardSummaries(queryClient, 'sales', orgId);
     },
   });
 

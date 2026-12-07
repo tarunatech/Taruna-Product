@@ -21,6 +21,11 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(16).default('super-secret-refresh-key-replace-in-production-min-32-chars'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
   REFRESH_COOKIE_NAME: z.string().default('refreshToken'),
+  SUBSCRIPTION_ENFORCEMENT_ENABLED: z.enum(['true', 'false']).default('false'),
+  SUBSCRIPTION_TRIAL_DAYS: z.string().optional(),
+  SUBSCRIPTION_CURRENCY: z.string().optional(),
+  SUBSCRIPTION_SUPPORTED_CURRENCIES: z.string().optional(),
+  SUBSCRIPTION_TRIAL_MODULES: z.string().optional(),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

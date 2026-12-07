@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { DataTable, Column } from '@/components/widgets/DataTable';
 import { Modal } from '@/components/ui/Modal';
 import { RequirePermission } from '@/components/common/RequirePermission';
+import { usePermissions } from '@/features/auth/hooks/usePermissions';
 import { useRoles } from '../../../hooks/useRoles';
 import { usePermissionCatalog } from '../../../hooks/usePermissions';
 import { CreateRoleInput, Role } from '../../../types/platform.types';
@@ -29,6 +30,7 @@ export const RolesPage: React.FC = () => {
   } = useRoles();
 
   const { data: catalog = [], isLoading: isLoadingCatalog } = usePermissionCatalog();
+  const { isOwner } = usePermissions();
 
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -93,50 +95,68 @@ export const RolesPage: React.FC = () => {
     },
     {
       header: 'Actions',
-      render: (r) => (
-        <div style={{ display: 'flex', gap: '0.35rem', justifyContent: 'flex-end' }}>
-          <RequirePermission permission="platform.role.assign">
-            <Button
-              variant="outline"
-              size="sm"
-              title="Manage Permissions"
-              onClick={() => setMatrixRole(r)}
-            >
-              <Shield size={13} /> Permissions
-            </Button>
-          </RequirePermission>
-
-          {!r.isSystem && (
-            <RequirePermission permission="platform.role.update">
-              <Button
-                variant="ghost"
-                size="sm"
-                title="Edit Role"
-                onClick={() => {
-                  setEditingRole(r);
-                  setIsModalOpen(true);
-                }}
-              >
-                <Edit2 size={14} />
-              </Button>
+      render: (r) => {
+        const canManagePermissions = !r.isSystem || (r.slug !== 'owner' && isOwner);
+        return (
+          <div style={{ display: 'flex', gap: '0.35rem', justifyContent: 'flex-end' }}>
+            <RequirePermission permission="platform.role.assign">
+              {canManagePermissions ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  title="Manage Permissions"
+                  onClick={() => setMatrixRole(r)}
+                >
+                  <Shield size={13} /> Permissions
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled
+                  title={
+                    r.slug === 'owner'
+                      ? 'Owner system role permissions are locked'
+                      : 'Only an Organization Owner can manage system role permissions'
+                  }
+                >
+                  <Shield size={13} /> Protected
+                </Button>
+              )}
             </RequirePermission>
-          )}
 
-          {!r.isSystem && (
-            <RequirePermission permission="platform.role.delete">
-              <Button
-                variant="ghost"
-                size="sm"
-                title="Delete Role"
-                style={{ color: 'var(--danger)' }}
-                onClick={() => setDeletingRole(r)}
-              >
-                <Trash2 size={14} />
-              </Button>
-            </RequirePermission>
-          )}
-        </div>
-      ),
+            {!r.isSystem && (
+              <RequirePermission permission="platform.role.update">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  title="Edit Role"
+                  onClick={() => {
+                    setEditingRole(r);
+                    setIsModalOpen(true);
+                  }}
+                >
+                  <Edit2 size={14} />
+                </Button>
+              </RequirePermission>
+            )}
+
+            {!r.isSystem && (
+              <RequirePermission permission="platform.role.delete">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  title="Delete Role"
+                  style={{ color: 'var(--danger)' }}
+                  onClick={() => setDeletingRole(r)}
+                >
+                  <Trash2 size={14} />
+                </Button>
+              </RequirePermission>
+            )}
+          </div>
+        );
+      },
       width: '230px',
     },
   ];

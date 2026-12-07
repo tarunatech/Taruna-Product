@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOrganizationId } from '@/app/api/apiClient';
+import { invalidateDashboardSummaries } from '@/features/dashboard/utils/dashboardInvalidation';
 import { receiptsApi } from '../api/receiptsApi';
 import {
   CreateReceiptInput,
@@ -33,6 +34,8 @@ export const useReceipts = (
     mutationFn: (input: CreateReceiptInput) => receiptsApi.create(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchase', 'receipts', orgId] });
+      queryClient.invalidateQueries({ queryKey: ['purchase', 'orders', orgId] });
+      invalidateDashboardSummaries(queryClient, 'purchase', orgId);
     },
   });
 
@@ -40,6 +43,7 @@ export const useReceipts = (
     mutationFn: (input: UpdateReceiptInput) => receiptsApi.update(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchase', 'receipts', orgId] });
+      invalidateDashboardSummaries(queryClient, 'purchase', orgId);
     },
   });
 
@@ -48,6 +52,8 @@ export const useReceipts = (
       receiptsApi.updateStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchase', 'receipts', orgId] });
+      queryClient.invalidateQueries({ queryKey: ['purchase', 'orders', orgId] });
+      invalidateDashboardSummaries(queryClient, 'purchase', orgId);
     },
   });
 
@@ -55,6 +61,8 @@ export const useReceipts = (
     mutationFn: (id: string) => receiptsApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchase', 'receipts', orgId] });
+      queryClient.invalidateQueries({ queryKey: ['purchase', 'orders', orgId] });
+      invalidateDashboardSummaries(queryClient, 'purchase', orgId);
     },
   });
 

@@ -1,70 +1,191 @@
+import { and, eq, gte, lte, sql } from 'drizzle-orm';
 import { db } from '../../../../database/db';
-import { leads } from '../../../../database/schema';
-import { opportunities } from '../../../../database/schema';
-import { followups } from '../../../../database/schema';
-import { eq, and, count, sum } from 'drizzle-orm';
-import { CRMDashboardMetrics } from '../types/crmDashboard.types';
+import { followups, leads, opportunities } from '../../../../database/schema';
+import {
+  CRMDashboardMetrics,
+  CrmDashboardPeriod,
+  CRMPipelineCurrencySummary,
+} from '../types/crmDashboard.types';
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export interface CRMDashboardQueryOptions {
+  period?: CrmDashboardPeriod;
+  now?: Date;
+}
+
+export function resolveCrmPeriodBounds(
+  period: CrmDashboardPeriod,
+  now: Date
+): { start: Date; end: Date } | null {
+  if (period === 'all') {
+    return null;
+  }
+
+  const end = new Date(now.getTime());
+  if (period === '30d') {
+    return {
+      start: new Date(now.getTime() - 30 * MS_PER_DAY),
+      end,
+    };
+  }
+
+  if (period === 'month') {
+    return {
+      start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0)),
+      end,
+    };
+  }
+
+  // 'quarter'
+  const quarterStartMonth = Math.floor(now.getUTCMonth() / 3) * 3;
+  return {
+    start: new Date(Date.UTC(now.getUTCFullYear(), quarterStartMonth, 1, 0, 0, 0, 0)),
+    end,
+  };
+}
 
 export class CRMDashboardRepository {
-  async getMetrics(organizationId: string): Promise<CRMDashboardMetrics> {
-    const [totalLeadsRes] = await db
-      .select({ count: count() })
-      .from(leads)
-      .where(eq(leads.organizationId, organizationId));
+  async getMetrics(
+    organizationId: string,
+    options: CRMDashboardQueryOptions = {}
+  ): Promise<CRMDashboardMetrics> {
+    const period: CrmDashboardPeriod = options.period ?? 'all';
+    const now = options.now ? new Date(options.now.getTime()) : new Date();
+    const bounds = resolveCrmPeriodBounds(period, now);
 
-    const [newLeadsRes] = await db
-      .select({ count: count() })
-      .from(leads)
-      .where(and(eq(leads.organizationId, organizationId), eq(leads.status, 'NEW')));
+    const leadsConditions = [eq(leads.organizationId, organizationId)];
+    const oppsConditions = [eq(opportunities.organizationId, organizationId)];
 
-    const [qualifiedLeadsRes] = await db
-      .select({ count: count() })
-      .from(leads)
-      .where(and(eq(leads.organizationId, organizationId), eq(leads.status, 'QUALIFIED')));
+    if (bounds) {
+      leadsConditions.push(gte(leads.createdAt, bounds.start), lte(leads.createdAt, bounds.end));
+      oppsConditions.push(
+        gte(opportunities.createdAt, bounds.start),
+        lte(opportunities.createdAt, bounds.end)
+      );
+    }
 
-    const [totalOppRes] = await db
-      .select({ count: count() })
-      .from(opportunities)
-      .where(eq(opportunities.organizationId, organizationId));
+    const normalizedCurrencyExpr = sql<string>`
+      CASE
+        WHEN ${opportunities.currency} IS NULL
+          OR TRIM(${opportunities.currency}) = ''
+          OR UPPER(TRIM(${opportunities.currency})) !~ '^[A-Z]{3}$'
+          THEN 'UNKNOWN'
+        ELSE UPPER(TRIM(${opportunities.currency}))
+      END
+    `;
 
-    const [pipelineValRes] = await db
-      .select({ total: sum(opportunities.expectedValue) })
-      .from(opportunities)
-      .where(eq(opportunities.organizationId, organizationId));
+    const [leadGroups, oppGroups, [pendingFolRes]] = await Promise.all([
+      db
+        .select({
+          source: leads.source,
+          status: leads.status,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(leads)
+        .where(and(...leadsConditions))
+        .groupBy(leads.source, leads.status),
 
-    const [wonValRes] = await db
-      .select({ total: sum(opportunities.expectedValue) })
-      .from(opportunities)
-      .where(and(eq(opportunities.organizationId, organizationId), eq(opportunities.stage, 'CLOSED_WON')));
+      db
+        .select({
+          stage: opportunities.stage,
+          currency: normalizedCurrencyExpr,
+          count: sql<number>`count(*)::int`,
+          totalValue: sql<number>`COALESCE(SUM(${opportunities.expectedValue}), 0)::double precision`,
+        })
+        .from(opportunities)
+        .where(and(...oppsConditions))
+        .groupBy(opportunities.stage, normalizedCurrencyExpr),
 
-    const [pendingFolRes] = await db
-      .select({ count: count() })
-      .from(followups)
-      .where(and(eq(followups.organizationId, organizationId), eq(followups.status, 'PENDING')));
+      db
+        .select({
+          count: sql<number>`count(*)::int`,
+        })
+        .from(followups)
+        .where(and(eq(followups.organizationId, organizationId), eq(followups.status, 'PENDING'))),
+    ]);
 
-    const allLeads = await db.select({ source: leads.source, status: leads.status }).from(leads).where(eq(leads.organizationId, organizationId));
-    const allOpps = await db.select({ stage: opportunities.stage }).from(opportunities).where(eq(opportunities.organizationId, organizationId));
-
-    const stageDistribution: Record<string, number> = {};
-    allOpps.forEach((o) => {
-      stageDistribution[o.stage] = (stageDistribution[o.stage] || 0) + 1;
-    });
-
+    let totalLeads = 0;
+    let newLeads = 0;
+    let qualifiedLeads = 0;
     const sourceDistribution: Record<string, number> = {};
-    allLeads.forEach((l) => {
-      sourceDistribution[l.source] = (sourceDistribution[l.source] || 0) + 1;
-    });
 
-    const openOppsCount = allOpps.filter((o) => o.stage !== 'CLOSED_WON' && o.stage !== 'CLOSED_LOST').length;
+    for (const row of leadGroups) {
+      const cnt = Number(row.count || 0);
+      totalLeads += cnt;
+      if (row.status === 'NEW') {
+        newLeads += cnt;
+      } else if (row.status === 'QUALIFIED') {
+        qualifiedLeads += cnt;
+      }
+      sourceDistribution[row.source] = (sourceDistribution[row.source] || 0) + cnt;
+    }
+
+    let totalOpportunities = 0;
+    let openOpportunities = 0;
+    const stageDistribution: Record<string, number> = {};
+    const currencyBuckets = new Map<
+      string,
+      { totalPipelineValue: number; wonOpportunitiesValue: number }
+    >();
+
+    for (const row of oppGroups) {
+      const cnt = Number(row.count || 0);
+      const val = Number(row.totalValue || 0);
+      const currency = String(row.currency || 'UNKNOWN');
+
+      totalOpportunities += cnt;
+      if (row.stage !== 'CLOSED_WON' && row.stage !== 'CLOSED_LOST') {
+        openOpportunities += cnt;
+      }
+      stageDistribution[row.stage] = (stageDistribution[row.stage] || 0) + cnt;
+
+      const existing = currencyBuckets.get(currency) ?? {
+        totalPipelineValue: 0,
+        wonOpportunitiesValue: 0,
+      };
+      existing.totalPipelineValue += val;
+      if (row.stage === 'CLOSED_WON') {
+        existing.wonOpportunitiesValue += val;
+      }
+      currencyBuckets.set(currency, existing);
+    }
+
+    const pipelineValueByCurrency: CRMPipelineCurrencySummary[] = Array.from(
+      currencyBuckets.entries()
+    )
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([currency, totals]) => ({
+        currency,
+        totalPipelineValue: totals.totalPipelineValue,
+        wonOpportunitiesValue: totals.wonOpportunitiesValue,
+      }));
+
+    const hasMixedCurrencies = pipelineValueByCurrency.length > 1;
+    const totalPipelineValue =
+      pipelineValueByCurrency.length === 0
+        ? 0
+        : pipelineValueByCurrency.length === 1
+          ? pipelineValueByCurrency[0].totalPipelineValue
+          : null;
+    const wonOpportunitiesValue =
+      pipelineValueByCurrency.length === 0
+        ? 0
+        : pipelineValueByCurrency.length === 1
+          ? pipelineValueByCurrency[0].wonOpportunitiesValue
+          : null;
 
     return {
-      totalLeads: Number(totalLeadsRes?.count || 0),
-      newLeads: Number(newLeadsRes?.count || 0),
-      qualifiedLeads: Number(qualifiedLeadsRes?.count || 0),
-      totalOpportunities: Number(totalOppRes?.count || 0),
-      openOpportunities: openOppsCount,
-      totalPipelineValue: Number(pipelineValRes?.total || 0),
-      wonOpportunitiesValue: Number(wonValRes?.total || 0),
+      period,
+      totalLeads,
+      newLeads,
+      qualifiedLeads,
+      totalOpportunities,
+      openOpportunities,
+      totalPipelineValue,
+      wonOpportunitiesValue,
+      hasMixedCurrencies,
+      pipelineValueByCurrency,
       pendingFollowupsCount: Number(pendingFolRes?.count || 0),
       stageDistribution,
       sourceDistribution,

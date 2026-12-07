@@ -12,6 +12,10 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx src/database/seed.ts",
+    "platform:bootstrap-owner": "tsx src/database/bootstrap-platform-owner.ts",
+    "subscription:seed-plans": "tsx src/database/seed-subscription-plans.ts",
+    "subscription:backfill": "tsx src/database/backfill-org-subscriptions.ts",
+    "subscription:verify-coverage": "tsx src/database/verify-subscription-coverage.ts",
     "test": "tsx --test tests/**/*.test.ts"
   },
   "dependencies": {

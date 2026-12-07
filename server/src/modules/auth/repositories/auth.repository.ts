@@ -1,6 +1,6 @@
 import { eq, and, isNull } from 'drizzle-orm';
 import { db } from '../../../database/db';
-import { users, UserEntity, NewUserEntity } from '../../../database/schema';
+import { users, UserEntity, NewUserEntity, PlatformRole } from '../../../database/schema';
 import { sessions, SessionEntity, NewSessionEntity } from '../../../database/schema';
 
 export class AuthRepository {
@@ -51,6 +51,18 @@ export class AuthRepository {
         updatedAt: new Date(),
       })
       .where(eq(users.id, userId));
+  }
+
+  async updatePlatformRole(userId: string, platformRole: PlatformRole): Promise<UserEntity | undefined> {
+    const [updated] = await db
+      .update(users)
+      .set({
+        platformRole,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return updated;
   }
 
   // Session Management

@@ -8,6 +8,20 @@
       "when": 1796103465752,
       "tag": "0000_wonderful_power_man",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796120080168,
+      "tag": "0001_add_users_platform_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796122650485,
+      "tag": "0002_add_phase1c1_subscriptions_and_global_audit",
+      "breakpoints": true
     }
   ]
 }

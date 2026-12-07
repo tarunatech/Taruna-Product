@@ -1,4 +1,5 @@
 import { RegisterInput, LoginInput, ChangePasswordInput } from '../validators/auth.validator';
+import type { PlatformRole } from '../../../database/schema';
 
 export type RegisterDto = RegisterInput;
 export type LoginDto = LoginInput;
@@ -10,13 +11,14 @@ export interface UserResponseDto {
   firstName: string;
   lastName: string;
   status: string;
+  platformRole: PlatformRole;
   emailVerifiedAt?: Date | string | null;
   lastLoginAt?: Date | string | null;
   createdAt: Date | string;
   updatedAt: Date | string;
-  // Backward compatibility alias
+  // Backward compatibility aliases
   name?: string;
-  role?: string;
+  role?: PlatformRole;
 }
 
 export interface AuthResponseDto {

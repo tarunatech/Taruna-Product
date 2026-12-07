@@ -1,3 +1,5 @@
+import type { PaginationMeta } from '@/types/common';
+
 // ─── Organization Types ──────────────────────────────────────────────────────
 export type OrganizationStatus = 'ACTIVE' | 'SUSPENDED';
 
@@ -17,11 +19,148 @@ export interface UserOrganization extends Organization {
   joinedAt: string;
 }
 
+export interface SuspendedOwnerOrganization {
+  id: string;
+  name: string;
+  slug: string;
+  status: 'SUSPENDED';
+}
+
+export type DiscoverableUserOrganization = UserOrganization | SuspendedOwnerOrganization;
+
+export type TenantBillingCycle = 'TRIAL' | 'MONTHLY' | 'YEARLY' | 'LEGACY';
+
+export type TenantSubscriptionStatus =
+  | 'TRIALING'
+  | 'ACTIVE'
+  | 'EXPIRED'
+  | 'CANCELLED'
+  | 'SUSPENDED';
+
+export type TenantEffectiveSubscriptionStatus =
+  | TenantSubscriptionStatus
+  | 'MISSING'
+  | 'INVALID';
+
+export type TenantEntitlementSource = 'PLAN' | 'TRIAL' | 'ADDON' | 'MANUAL_OVERRIDE';
+
+export type TenantRecoveryEffectiveState =
+  | 'TRIALING'
+  | 'ACTIVE'
+  | 'EXPIRED'
+  | 'CANCELLED'
+  | 'SUBSCRIPTION_SUSPENDED'
+  | 'ORGANIZATION_SUSPENDED'
+  | 'MISSING';
+
+export interface TenantEntitlementSummaryDto {
+  productKey: 'ERP' | 'E-COMMERCE' | 'WEBSITE' | string;
+  moduleKey: string;
+  isEnabled: boolean;
+  source: TenantEntitlementSource | null;
+}
+
+export interface TenantSubscriptionDetailDto {
+  planCode: string;
+  planName: string;
+  billingCycle: TenantBillingCycle;
+  currency: string;
+  priceCents: number;
+  status: TenantSubscriptionStatus;
+  effectiveStatus: 'TRIALING' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'SUSPENDED';
+  cancelAtPeriodEnd: boolean;
+  trialStartsAt: string | null;
+  trialEndsAt: string | null;
+  currentPeriodStart: string | null;
+  currentPeriodEnd: string | null;
+  cancellationRequestedAt: string | null;
+  cancellationEffectiveAt: string | null;
+  daysRemaining: number | null;
+}
+
+export interface TenantSubscriptionRecoveryDto {
+  effectiveState: TenantRecoveryEffectiveState;
+  canAccessWorkspace: boolean;
+  blockCode: string | null;
+  summaryMessage: string;
+  nextSteps: string[];
+  reason: string | null;
+  requiresPlatformAdminSupport: boolean;
+  isLegacyActive: boolean;
+  isTrialing: boolean;
+  isScheduledForCancellation: boolean;
+}
+
+export interface TenantSubscriptionSummaryDto {
+  organization: {
+    id: string;
+    name: string;
+    slug: string;
+    status: OrganizationStatus | string;
+  };
+  enforcementEnabled: boolean;
+  effectiveStatus: TenantEffectiveSubscriptionStatus;
+  subscription: TenantSubscriptionDetailDto | null;
+  entitlements: TenantEntitlementSummaryDto[];
+  recovery: TenantSubscriptionRecoveryDto;
+}
+
+export interface TenantSubscriptionHistoryItemDto {
+  planCode: string;
+  planName: string;
+  billingCycle: TenantBillingCycle;
+  currency: string;
+  priceCents: number;
+  status: TenantSubscriptionStatus;
+  isCurrent: boolean;
+  cancelAtPeriodEnd: boolean;
+  trialStartsAt: string | null;
+  trialEndsAt: string | null;
+  currentPeriodStart: string | null;
+  currentPeriodEnd: string | null;
+  cancellationRequestedAt: string | null;
+  cancellationEffectiveAt: string | null;
+  createdAt: string;
+}
+
+export interface TenantSubscriptionHistoryQuery {
+  page?: number;
+  limit?: number;
+}
+
+export type { PaginationMeta };
+
+export interface TenantSubscriptionHistoryResult {
+  items: TenantSubscriptionHistoryItemDto[];
+  meta: PaginationMeta;
+}
+
+export interface EntitlementPairDto {
+  productKey: 'ERP' | 'E-COMMERCE' | 'WEBSITE' | string;
+  moduleKey: string;
+}
+
+export interface MemberModuleEntitlementDto {
+  productKey: 'ERP' | 'E-COMMERCE' | 'WEBSITE' | string;
+  moduleKey: string;
+  isEnabled: boolean;
+  isAccessible: boolean;
+}
+
+export interface MemberWorkspaceEntitlementsDto {
+  organizationId: string;
+  enforcementEnabled: boolean;
+  workspaceAccessible: boolean;
+  effectiveStatus: TenantEffectiveSubscriptionStatus;
+  modules: MemberModuleEntitlementDto[];
+}
+
 export interface CreateOrganizationInput {
   name: string;
   slug?: string;
   currency?: string;
   timezone?: string;
+  selectedModules?: EntitlementPairDto[];
 }
 
 // ─── RBAC Types ──────────────────────────────────────────────────────────────

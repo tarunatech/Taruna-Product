@@ -6,6 +6,28 @@ import { UnauthorizedError, ForbiddenError, BadRequestError } from '../errors/Ht
 const rbacService = new RbacService();
 const rbacRepo = new RbacRepository();
 
+const resolveTenantAuthorization = async (
+  userId: string,
+  organizationId: string,
+  context: NonNullable<Request['context']>
+): Promise<{ roleSlugs: string[]; effectivePermissions: string[] }> => {
+  let roleSlugs = context.roleSlugs;
+  if (!Array.isArray(roleSlugs)) {
+    const userRoles = await rbacRepo.getUserRoles(userId, organizationId);
+    roleSlugs = userRoles.map((r) => r.slug);
+    context.roleSlugs = roleSlugs;
+    context.roleName = userRoles.map((r) => r.name).join(', ') || 'Member';
+  }
+
+  let effectivePermissions = context.permissions;
+  if (!Array.isArray(effectivePermissions)) {
+    effectivePermissions = await rbacService.getEffectivePermissions(userId, organizationId);
+    context.permissions = effectivePermissions;
+  }
+
+  return { roleSlugs, effectivePermissions };
+};
+
 /**
  * Authorization Middleware (requirePermission)
  *
@@ -33,29 +55,23 @@ export const requirePermission = (requiredPermission: string | string[]) => {
 
       const organizationId = context.organizationId;
 
-      // 1. Resolve user roles & permissions for the active tenant
-      const userRoles = await rbacRepo.getUserRoleNames(userId, organizationId);
-      const isOwner = userRoles.some((r) => r.toLowerCase() === 'owner');
+      // 1. Resolve organization-scoped roles (by slug) & permissions for the active tenant
+      const { roleSlugs, effectivePermissions } = await resolveTenantAuthorization(
+        userId,
+        organizationId,
+        context
+      );
+      const isOwner = roleSlugs.some((slug) => slug === 'owner');
 
-      // Owners automatically have full platform access
+      // System Owners (role.slug === 'owner') automatically have full tenant access
       if (isOwner) {
-        if (!context.permissions || context.permissions.length === 0) {
+        if (effectivePermissions.length === 0) {
           context.permissions = await rbacService.getEffectivePermissions(userId, organizationId);
         }
-        context.roleName = userRoles.join(', ') || 'Owner';
         return next();
       }
 
-      // 2. Resolve effective permissions
-      const effectivePermissions =
-        context.permissions && context.permissions.length > 0
-          ? context.permissions
-          : await rbacService.getEffectivePermissions(userId, organizationId);
-
-      context.permissions = effectivePermissions;
-      context.roleName = userRoles.join(', ') || 'Member';
-
-      // 3. Evaluate required permissions
+      // 2. Evaluate required permissions
       const permsToCheck = Array.isArray(requiredPermission)
         ? requiredPermission
         : [requiredPermission];
@@ -87,13 +103,15 @@ export const requireAnyPermission = (permissions: string[]) => {
       }
 
       const organizationId = context.organizationId;
-      const userRoles = await rbacRepo.getUserRoleNames(userId, organizationId);
-      if (userRoles.some((r) => r.toLowerCase() === 'owner')) {
+      const { roleSlugs, effectivePermissions } = await resolveTenantAuthorization(
+        userId,
+        organizationId,
+        context
+      );
+
+      if (roleSlugs.some((slug) => slug === 'owner')) {
         return next();
       }
-
-      const effectivePermissions = await rbacService.getEffectivePermissions(userId, organizationId);
-      context.permissions = effectivePermissions;
 
       const hasAny = permissions.some((p) => effectivePermissions.includes(p));
       if (!hasAny) {

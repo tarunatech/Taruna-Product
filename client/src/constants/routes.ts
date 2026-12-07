@@ -8,9 +8,14 @@ export const ROUTES = {
   RESOURCES: '/resources',
   CONTACT: '/contact',
 
-  // Authentication
+  // Authentication & Onboarding
   LOGIN: '/login',
   REGISTER: '/register',
+  ONBOARDING_MODULES: '/onboarding/modules',
+  ONBOARDING_APPS: '/onboarding/apps',
+  ONBOARDING_GET_STARTED: '/onboarding/get-started',
+  ONBOARDING_READY: '/onboarding/ready',
+  WORKSPACE: '/workspace',
 
   // Authenticated ERP Application
   DASHBOARD: '/dashboard',
@@ -41,6 +46,12 @@ export const ROUTES = {
   PURCHASE_RECEIPTS: '/purchase/receipts',
   PURCHASE_BILLS: '/purchase/bills',
   PLATFORM_HOME: '/app/platform',
+  PLATFORM_ADMIN: '/app/platform/admin',
+  PLATFORM_ADMIN_ORGANIZATIONS: '/app/platform/admin/organizations',
+  PLATFORM_ADMIN_ORGANIZATION_DETAIL: (id: string = ':organizationId') =>
+    `/app/platform/admin/organizations/${id}`,
+  PLATFORM_ADMIN_PLANS: '/app/platform/admin/plans',
+  PLATFORM_ADMIN_AUDIT_LOGS: '/app/platform/admin/audit-logs',
   PLATFORM_ORGANIZATIONS: '/app/platform/organizations',
   PLATFORM_ROLES: '/app/platform/roles',
   PLATFORM_MEMBERS: '/app/platform/members',
@@ -49,6 +60,8 @@ export const ROUTES = {
   PLATFORM_AUDIT_LOGS: '/app/platform/audit-logs',
   PLATFORM_ACTIVITIES: '/app/platform/activities',
   PLATFORM_MODULES: '/app/platform/modules',
+  PLATFORM_SUBSCRIPTION: '/app/platform/subscription',
+  ONBOARDING: '/app/onboarding',
   FEATURES: '/features',
   FEATURE_DETAIL: (id: string = ':id') => `/features/${id}`,
   SETTINGS: '/settings',

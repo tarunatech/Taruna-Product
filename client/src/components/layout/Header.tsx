@@ -11,7 +11,11 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { usePermissions } from '@/features/auth/hooks/usePermissions';
+import { setCurrentOrganizationId } from '@/app/api/apiClient';
 import { NotificationBell } from '@/features/platform/components/notifications/NotificationBell';
+import { useMeEntitlements } from '@/features/platform/hooks/useTenantSubscription';
+import { resolveGlobalSearchTarget } from '@/features/dashboard/utils/tenantDashboardHelpers';
+import { ROUTES } from '@/constants/routes';
 
 interface HeaderProps {
   onToggleSidebar?: () => void;
@@ -20,8 +24,23 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
-  const { roles } = usePermissions();
+  const { user, logout, isPlatformOwner } = useAuth();
+  const {
+    roles,
+    isOwner,
+    isLoading: isPermissionsLoading,
+    hasPermission,
+  } = usePermissions();
+  const { entitlements, isModuleAccessible } = useMeEntitlements({ enabled: !isPlatformOwner });
+
+  const canViewNotifications =
+    !isPlatformOwner &&
+    !isPermissionsLoading &&
+    (isOwner || hasPermission('platform.notification.view'));
+  const canViewSettings =
+    !isPlatformOwner &&
+    !isPermissionsLoading &&
+    (isOwner || hasPermission('platform.settings.view'));
 
   const [searchQuery, setSearchQuery] = useState('');
   const [profileOpen, setProfileOpen] = useState(false);
@@ -53,8 +72,25 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     if (path.includes('/sales/orders')) return ['Enterprise Dashboard', 'Sales', 'Sales Orders'];
     if (path.includes('/sales/invoices')) return ['Enterprise Dashboard', 'Sales', 'Invoices'];
     if (path.includes('/sales/payments')) return ['Enterprise Dashboard', 'Sales', 'Payments'];
+    if (path === '/app/platform/admin' || path === '/app/platform/admin/organizations') {
+      return ['Platform Administration', 'Organizations'];
+    }
+    if (path.startsWith('/app/platform/admin/organizations/')) {
+      return ['Platform Administration', 'Organizations', 'Organization Details'];
+    }
+    if (path.startsWith('/app/platform/admin/plans')) {
+      return ['Platform Administration', 'Subscription Plans'];
+    }
+    if (path.startsWith('/app/platform/admin/audit-logs')) {
+      return ['Platform Administration', 'Global Audit Logs'];
+    }
+    if (path.startsWith('/app/platform/admin')) {
+      return ['Platform Administration'];
+    }
     if (path === '/app/platform') return ['Enterprise Dashboard', 'Platform'];
+    if (path.includes('/onboarding')) return ['Onboarding'];
     if (path.includes('/platform/organizations')) return ['Enterprise Dashboard', 'Platform', 'Organizations'];
+    if (path.includes('/platform/subscription')) return ['Enterprise Dashboard', 'Platform', 'Subscription & Billing'];
     if (path.includes('/platform/roles')) return ['Enterprise Dashboard', 'Platform', 'Roles'];
     if (path.includes('/platform/members')) return ['Enterprise Dashboard', 'Platform', 'Members'];
     if (path.includes('/platform/settings')) return ['Enterprise Dashboard', 'Platform', 'Settings'];
@@ -73,12 +109,25 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     user?.firstName || user?.lastName
       ? `${user.firstName || ''} ${user.lastName || ''}`.trim()
       : user?.email || 'Workspace admin';
-  const displayRole = roles?.[0] || 'Administrator';
+  const displayRole = isPlatformOwner
+    ? location.pathname.startsWith('/app/platform/admin') || !roles?.length
+      ? 'Platform Owner'
+      : roles[0]
+    : roles?.[0] || 'Workspace User';
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate('/crm/leads');
+    const target = resolveGlobalSearchTarget({
+      query: searchQuery,
+      isPlatformOwner,
+      workspaceAccessible: Boolean(entitlements?.workspaceAccessible),
+      isModuleAccessible,
+      isPermissionsLoading,
+      isOwner,
+      hasPermission,
+    });
+    if (target) {
+      navigate(target);
     }
   };
 
@@ -87,6 +136,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     try {
       await logout();
     } finally {
+      setCurrentOrganizationId(null);
       localStorage.removeItem('auth_token');
       localStorage.removeItem('auth_user');
       navigate('/login', { replace: true });
@@ -102,11 +152,11 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '0 1.75rem',
+        padding: '0 1.25rem',
         position: 'sticky',
         top: 0,
         zIndex: 40,
-        gap: '1rem',
+        gap: '0.75rem',
       }}
     >
       {/* Left: Sidebar Toggle & Breadcrumbs */}
@@ -152,7 +202,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
       </div>
 
       {/* Right: Global Search, Notification Bell, User Profile */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', position: 'relative' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', position: 'relative', minWidth: 0 }}>
         {/* Search Input */}
         <form
           onSubmit={handleSearchSubmit}
@@ -164,7 +214,9 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
             borderRadius: '8px',
             padding: '0.35rem 0.65rem',
             gap: '0.5rem',
-            width: '230px',
+            flex: '1 1 110px',
+            maxWidth: '230px',
+            minWidth: 0,
           }}
         >
           <Search size={14} color="var(--text-muted)" />
@@ -199,7 +251,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         </form>
 
         {/* Notification Bell */}
-        <NotificationBell />
+        {canViewNotifications && <NotificationBell />}
 
         {/* Profile Dropdown */}
         <div style={{ position: 'relative' }}>
@@ -261,28 +313,30 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 gap: '0.2rem',
               }}
             >
-              <button
-                onClick={() => {
-                  setProfileOpen(false);
-                  navigate('/settings');
-                }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  padding: '0.5rem 0.65rem',
-                  background: 'none',
-                  border: 'none',
-                  borderRadius: '6px',
-                  fontSize: '0.82rem',
-                  color: 'var(--text-primary)',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                }}
-              >
-                <Settings size={14} color="var(--text-secondary)" />
-                <span>Settings</span>
-              </button>
+              {canViewSettings && (
+                <button
+                  onClick={() => {
+                    setProfileOpen(false);
+                    navigate(ROUTES.SETTINGS);
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    padding: '0.5rem 0.65rem',
+                    background: 'none',
+                    border: 'none',
+                    borderRadius: '6px',
+                    fontSize: '0.82rem',
+                    color: 'var(--text-primary)',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                  }}
+                >
+                  <Settings size={14} color="var(--text-secondary)" />
+                  <span>Settings</span>
+                </button>
+              )}
               <button
                 onClick={handleLogout}
                 style={{

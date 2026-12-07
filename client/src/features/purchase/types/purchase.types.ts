@@ -365,3 +365,51 @@ export interface RecordBillPaymentInput {
   paymentMethod: SupplierBillPaymentMethod;
   paymentReference?: string;
 }
+
+// ─── Purchase Dashboard Summary ──────────────────────────────────────────────
+export type PurchaseSummarySectionAvailability =
+  | 'available'
+  | 'workspace_restricted'
+  | 'module_disabled'
+  | 'permission_denied';
+
+export interface PurchaseSummarySection<T> {
+  availability: PurchaseSummarySectionAvailability;
+  isAccessible: boolean;
+  metrics: T | null;
+}
+
+export interface PurchasePayableCurrencySummary {
+  currency: string;
+  amountDue: number;
+  billCount: number;
+}
+
+export interface PurchaseDashboardSummaryDto {
+  organizationId: string;
+  enforcementEnabled: boolean;
+  workspaceAccessible: boolean;
+  effectiveStatus: string;
+  moduleAccessible: boolean;
+  sections: {
+    suppliers: PurchaseSummarySection<{ totalSuppliers: number }>;
+    requests: PurchaseSummarySection<{ totalRequests: number; submittedRequests: number }>;
+    orders: PurchaseSummarySection<{
+      totalOrders: number;
+      openOrders: number;
+      statusDistribution: Record<string, number>;
+    }>;
+    receipts: PurchaseSummarySection<{ totalReceipts: number; confirmedReceipts: number }>;
+    bills: PurchaseSummarySection<{
+      totalBills: number;
+      unpaidBillsCount: number;
+      hasMixedOutstandingCurrencies: boolean;
+      outstandingPayableAmount: number | null;
+      outstandingByCurrency: PurchasePayableCurrencySummary[];
+      overdueBillsCount: number;
+      hasMixedOverdueCurrencies: boolean;
+      overduePayableAmount: number | null;
+      overdueByCurrency: PurchasePayableCurrencySummary[];
+    }>;
+  };
+}
